@@ -1,5 +1,5 @@
-import React from "react";
-import { formatearDinero } from "../helpers";
+import React, { useState } from "react";
+import { formatearDinero, formatearMinutos, getTurno, setTurno } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -7,17 +7,39 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido }) => {
+const ItemOrden = ({ pedido, minutosEstimados }) => {
   const {handleSetOrden} = useAdmin();
+  const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
+  const cambiarTurno = (valor) => {
+    setTurnoState(valor);
+    setTurno(pedido.id, valor);
+  };
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
     <details className="group card w-full mb-3 overflow-hidden animate-fade-up">
       <summary className="flex flex-wrap sm:flex-nowrap w-full items-center justify-between gap-3 p-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-primary-50/60 transition">
         <div className="flex items-center gap-3 min-w-0">
-          <div onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onKeyUp={(e) => e.preventDefault()}
+          >
+            <input
+              type="text"
+              inputMode="numeric"
+              value={turno}
+              onChange={(e) => cambiarTurno(e.target.value.trim())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") Ticket({ ...pedido, turno });
+              }}
+              placeholder="Turno"
+              title="Número de turno para imprimir en el ticket"
+              className="h-10 w-20 rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
+            />
             <ButtonPrinter
               onClick={() => {
-                Ticket(pedido);
+                Ticket({ ...pedido, turno });
               }}
             />
           </div>
@@ -25,6 +47,9 @@ const ItemOrden = ({ pedido }) => {
             <p className="font-bold text-lg capitalize text-ink truncate">{cliente}</p>
             <p className="text-xs text-ink-muted">
               Orden #{id} · {productos.length} {productos.length === 1 ? "producto" : "productos"}
+              {minutosEstimados != null && (
+                <span className="ml-1 font-semibold text-ink-soft">· listo en ~{formatearMinutos(minutosEstimados)}</span>
+              )}
               <span className="ml-1 inline-block transition group-open:rotate-180">▾</span>
             </p>
           </div>

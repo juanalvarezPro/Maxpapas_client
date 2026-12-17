@@ -1,5 +1,5 @@
 
-import { formatearDinero } from "../helpers";
+import { formatearDinero, getTurno } from "../helpers";
 import CreatePdf from "./CreatePdf";
 import formatProductos from "./formatProductos";
 
@@ -55,7 +55,17 @@ const Ticket = async (pedido, output = "print") => {
     return { stack: elements };
   });
 
+  const turno = pedido.turno ?? getTurno(pedido.id);
+  const turnoBlock = turno
+    ? [
+        { text: "TURNO", alignment: "center", fontSize: 12, bold: true },
+        { text: `${turno}`, alignment: "center", fontSize: 40, bold: true, margin: [0, 0, 0, 4] },
+        { canvas: [{ type: "line", x1: 0, y1: 2, x2: 520, y2: 2, lineWidth: 0.5 }], margin: [0, 0, 0, 4] },
+      ]
+    : [];
+
   const content = [
+    ...turnoBlock,
     {
       margin: [0, 0, 0, 6],
       table: {
