@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO } from "../helpers";
+import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantes } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -18,7 +18,7 @@ const ItemOrden = ({ pedido, turnoActual }) => {
   const delCliente = parseInt(turno, 10);
   const minutosEspera =
     !isNaN(actual) && !isNaN(delCliente)
-      ? Math.max(delCliente - actual, 0) * MINUTOS_POR_PEDIDO
+      ? turnosFaltantes(actual, delCliente) * MINUTOS_POR_PEDIDO
       : null;
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
@@ -61,7 +61,7 @@ const ItemOrden = ({ pedido, turnoActual }) => {
           {minutosEspera != null && (
             <span
               className="tag bg-primary/20 text-ink text-sm px-3 py-1 whitespace-nowrap"
-              title={`(${delCliente} − ${actual}) × ${MINUTOS_POR_PEDIDO} min`}
+              title={`${turnosFaltantes(actual, delCliente)} turnos × ${MINUTOS_POR_PEDIDO} min`}
             >
               ⏱ {formatearMinutos(minutosEspera)}
             </span>
