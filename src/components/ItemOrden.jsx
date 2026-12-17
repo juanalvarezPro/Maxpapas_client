@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { formatearDinero, formatearMinutos, getTurno, setTurno } from "../helpers";
+import { formatearDinero, getTurno, setTurno } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -7,7 +7,7 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido, minutosEstimados }) => {
+const ItemOrden = ({ pedido }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
@@ -47,9 +47,6 @@ const ItemOrden = ({ pedido, minutosEstimados }) => {
             <p className="font-bold text-lg capitalize text-ink truncate">{cliente}</p>
             <p className="text-xs text-ink-muted">
               Orden #{id} · {productos.length} {productos.length === 1 ? "producto" : "productos"}
-              {minutosEstimados != null && (
-                <span className="ml-1 font-semibold text-ink-soft">· listo en ~{formatearMinutos(minutosEstimados)}</span>
-              )}
               <span className="ml-1 inline-block transition group-open:rotate-180">▾</span>
             </p>
           </div>
