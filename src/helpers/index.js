@@ -60,6 +60,12 @@ export const setTurno = (pedidoId, turno) => {
 
 // ---- Tiempo estimado de preparación ----
 export const MINUTOS_POR_PEDIDO = 4;
+// El turnero es de 2 dígitos: va de 00 a 99 y vuelve a 00.
+export const TURNOS_EN_TURNERO = 100;
+// Cuántos turnos faltan desde el actual hasta el del cliente, dando la vuelta en 99 → 00.
+// Ej: actual 95, cliente 12 → 17 turnos.
+export const turnosFaltantes = (actual, cliente) =>
+  (((cliente - actual) % TURNOS_EN_TURNERO) + TURNOS_EN_TURNERO) % TURNOS_EN_TURNERO;
 export const formatearMinutos = (minutos) => {
   if (minutos < 60) return `${minutos} min`;
   const h = Math.floor(minutos / 60);
