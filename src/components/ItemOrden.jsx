@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantes } from "../helpers";
+import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -14,12 +14,8 @@ const ItemOrden = ({ pedido, turnoActual }) => {
     setTurnoState(valor);
     setTurno(pedido.id, valor);
   };
-  const actual = parseInt(turnoActual, 10);
-  const delCliente = parseInt(turno, 10);
-  const minutosEspera =
-    !isNaN(actual) && !isNaN(delCliente)
-      ? turnosFaltantes(actual, delCliente) * MINUTOS_POR_PEDIDO
-      : null;
+  const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
+  const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
     <details className="group card w-full mb-3 overflow-hidden animate-fade-up">
@@ -33,7 +29,6 @@ const ItemOrden = ({ pedido, turnoActual }) => {
           >
             <input
               type="text"
-              inputMode="numeric"
               value={turno}
               onChange={(e) => cambiarTurno(e.target.value.trim())}
               onKeyDown={(e) => {
@@ -41,7 +36,7 @@ const ItemOrden = ({ pedido, turnoActual }) => {
               }}
               placeholder="Turno"
               title="Número de turno para imprimir en el ticket"
-              className="h-10 w-20 rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
+              className="h-10 w-24 rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
             />
             <ButtonPrinter
               onClick={() => {
@@ -61,7 +56,7 @@ const ItemOrden = ({ pedido, turnoActual }) => {
           {minutosEspera != null && (
             <span
               className="tag bg-primary/20 text-ink text-sm px-3 py-1 whitespace-nowrap"
-              title={`${turnosFaltantes(actual, delCliente)} turnos × ${MINUTOS_POR_PEDIDO} min`}
+              title={`${faltan} turnos × ${MINUTOS_POR_PEDIDO} min`}
             >
               ⏱ {formatearMinutos(minutosEspera)}
             </span>

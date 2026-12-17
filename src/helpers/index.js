@@ -66,6 +66,28 @@ export const TURNOS_EN_TURNERO = 100;
 // Ej: actual 95, cliente 12 → 17 turnos.
 export const turnosFaltantes = (actual, cliente) =>
   (((cliente - actual) % TURNOS_EN_TURNERO) + TURNOS_EN_TURNERO) % TURNOS_EN_TURNERO;
+
+// Un pedido grande puede tener varios fichos separados con guion: "99-00-01".
+// Devuelve los números de turno (0–99) o [] si no hay ninguno válido.
+export const parsearTurnos = (texto) =>
+  String(texto ?? "")
+    .split(/[-–—\s,]+/)
+    .map((t) => parseInt(t, 10))
+    .filter((n) => !isNaN(n))
+    .map((n) => ((n % TURNOS_EN_TURNERO) + TURNOS_EN_TURNERO) % TURNOS_EN_TURNERO);
+
+// Turnos que faltan hasta que salga el último ficho del pedido.
+export const turnosFaltantesPedido = (actual, textoTurnos) => {
+  const turnos = parsearTurnos(textoTurnos);
+  if (isNaN(actual) || turnos.length === 0) return null;
+  return Math.max(...turnos.map((t) => turnosFaltantes(actual, t)));
+};
+
+export const siguienteTurno = (actual) => {
+  const n = parseInt(actual, 10);
+  const siguiente = isNaN(n) ? 0 : (n + 1) % TURNOS_EN_TURNERO;
+  return String(siguiente).padStart(2, "0");
+};
 export const formatearMinutos = (minutos) => {
   if (minutos < 60) return `${minutos} min`;
   const h = Math.floor(minutos / 60);
