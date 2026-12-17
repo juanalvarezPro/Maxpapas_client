@@ -40,3 +40,29 @@ export const filterCategory = (id, productos) => {
   return productos.filter((producto) =>producto.categoria_id === id && !producto.comboPrincipal);
   
 };
+
+// ---- Turnero (sin base de datos: se guarda en memoria del navegador) ----
+const TURNOS_KEY = "MAXPAPAS_TURNOS";
+const leerTurnos = () => {
+  try {
+    return JSON.parse(localStorage.getItem(TURNOS_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+export const getTurno = (pedidoId) => leerTurnos()[pedidoId] ?? "";
+export const setTurno = (pedidoId, turno) => {
+  const turnos = leerTurnos();
+  if (turno === "" || turno == null) delete turnos[pedidoId];
+  else turnos[pedidoId] = turno;
+  localStorage.setItem(TURNOS_KEY, JSON.stringify(turnos));
+};
+
+// ---- Tiempo estimado de preparación ----
+export const MINUTOS_POR_PEDIDO = 4;
+export const formatearMinutos = (minutos) => {
+  if (minutos < 60) return `${minutos} min`;
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
