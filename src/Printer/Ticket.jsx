@@ -58,8 +58,7 @@ const Ticket = async (pedido, output = "print") => {
   const turno = pedido.turno ?? getTurno(pedido.id);
   const turnoBlock = turno
     ? [
-        { text: "TURNO", alignment: "center", fontSize: 12, bold: true },
-        { text: `${turno}`, alignment: "center", fontSize: 40, bold: true, margin: [0, 0, 0, 4] },
+        { text: [{ text: "Turno: ", fontSize: 11 }, { text: `${turno}`, fontSize: 18, bold: true }], alignment: "center", margin: [0, 0, 0, 2] },
         { canvas: [{ type: "line", x1: 0, y1: 2, x2: 520, y2: 2, lineWidth: 0.5 }], margin: [0, 0, 0, 4] },
       ]
     : [];
