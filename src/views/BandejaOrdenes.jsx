@@ -3,7 +3,7 @@ import useSWR from 'swr'
 import clienteAxios from '../config/axios'
 import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
-import { MINUTOS_POR_PEDIDO } from '../helpers';
+import { MINUTOS_POR_PEDIDO, siguienteTurno } from '../helpers';
 
 export default function BandejaOrdenes() {
   const receivedStatus = 1;
@@ -47,8 +47,16 @@ export default function BandejaOrdenes() {
             onChange={(e) => cambiarTurnoActual(e.target.value.trim())}
             placeholder="#" className={inputTurno} />
         </label>
+        <button
+          type="button"
+          onClick={() => cambiarTurnoActual(siguienteTurno(turnoActual))}
+          className="btn-primary py-2 text-sm shadow-none"
+          title="Suma 1 al turno actual (después del 99 vuelve a 00)"
+        >
+          Siguiente turno ›
+        </button>
         <span className="text-ink-muted">
-          Escribe el turno de cada orden y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
+          Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
         </span>
       </div>
       {pedidos.length === 0 && (
