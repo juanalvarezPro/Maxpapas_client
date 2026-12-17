@@ -3,12 +3,11 @@ import useSWR from 'swr'
 import clienteAxios from '../config/axios'
 import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
-import { MINUTOS_POR_PEDIDO, formatearMinutos } from '../helpers';
+import { MINUTOS_POR_PEDIDO } from '../helpers';
 
 export default function BandejaOrdenes() {
   const receivedStatus = 1;
   const [turnoActual, setTurnoActual] = useState(() => localStorage.getItem("MAXPAPAS_TURNO_ACTUAL") || "");
-  const [turnoCliente, setTurnoCliente] = useState("");
   const cambiarTurnoActual = (valor) => {
     setTurnoActual(valor);
     localStorage.setItem("MAXPAPAS_TURNO_ACTUAL", valor);
@@ -30,10 +29,6 @@ export default function BandejaOrdenes() {
   if (error) return <p className="card p-6 text-center font-semibold text-danger">Error al cargar datos</p>;
 
   const pedidos = data.data.data;
-  const actual = parseInt(turnoActual, 10);
-  const cliente = parseInt(turnoCliente, 10);
-  const hayCalculo = !isNaN(actual) && !isNaN(cliente);
-  const minutosEspera = hayCalculo ? Math.max(cliente - actual, 0) * MINUTOS_POR_PEDIDO : null;
   const inputTurno = "h-9 w-16 rounded-lg border border-line bg-cream px-2 text-center text-sm font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20";
 
   return (
@@ -52,14 +47,8 @@ export default function BandejaOrdenes() {
             onChange={(e) => cambiarTurnoActual(e.target.value.trim())}
             placeholder="#" className={inputTurno} />
         </label>
-        <label className="flex items-center gap-2 font-semibold text-ink-soft">
-          Turno cliente
-          <input type="text" inputMode="numeric" value={turnoCliente}
-            onChange={(e) => setTurnoCliente(e.target.value.trim())}
-            placeholder="#" className={inputTurno} />
-        </label>
-        <span className="ml-auto font-bold text-ink" title={`${MINUTOS_POR_PEDIDO} minutos por turno`}>
-          ⏱ {hayCalculo ? `Espera aprox: ${formatearMinutos(minutosEspera)}` : "Espera aprox: —"}
+        <span className="text-ink-muted">
+          Escribe el turno de cada orden y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
         </span>
       </div>
       {pedidos.length === 0 && (
@@ -68,7 +57,7 @@ export default function BandejaOrdenes() {
           <p className="mt-3 font-bold text-ink">No hay órdenes pendientes</p>
         </div>
       )}
-      {pedidos.map((pedido)=>(<ItemOrden key={pedido.id} pedido={pedido} />))}
+      {pedidos.map((pedido)=>(<ItemOrden key={pedido.id} pedido={pedido} turnoActual={turnoActual} />))}
     </div>
   );
 }

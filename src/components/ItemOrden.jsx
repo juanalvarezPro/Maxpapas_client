@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { formatearDinero, getTurno, setTurno } from "../helpers";
+import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -7,13 +7,19 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido }) => {
+const ItemOrden = ({ pedido, turnoActual }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
     setTurnoState(valor);
     setTurno(pedido.id, valor);
   };
+  const actual = parseInt(turnoActual, 10);
+  const delCliente = parseInt(turno, 10);
+  const minutosEspera =
+    !isNaN(actual) && !isNaN(delCliente)
+      ? Math.max(delCliente - actual, 0) * MINUTOS_POR_PEDIDO
+      : null;
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
     <details className="group card w-full mb-3 overflow-hidden animate-fade-up">
@@ -52,6 +58,14 @@ const ItemOrden = ({ pedido }) => {
           </div>
         </div>
         <div className="flex items-center gap-3 ml-auto">
+          {minutosEspera != null && (
+            <span
+              className="tag bg-primary/20 text-ink text-sm px-3 py-1 whitespace-nowrap"
+              title={`(${delCliente} − ${actual}) × ${MINUTOS_POR_PEDIDO} min`}
+            >
+              ⏱ {formatearMinutos(minutosEspera)}
+            </span>
+          )}
           <p className="font-display text-xl font-semibold text-ink whitespace-nowrap">{formatearDinero(total)}</p>
           <ButtonPayOrden onClick={()=>{handleSetOrden(pedido)}}/>
         </div>
