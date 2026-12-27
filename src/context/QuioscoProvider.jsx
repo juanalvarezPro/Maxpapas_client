@@ -31,7 +31,7 @@ const QuioscoProvider = ({ children }) => {
   const {
     producto,
     listProductos,
-    handleClickProductoAgotado,
+    obtenerProductos,
     handleSetProducto,
     obtenerProductoId,
     obtenerProductoDetalle,
@@ -230,7 +230,7 @@ const {
         handleEliminarPedido,
         total,
         handleSubmitNuevaOrden,
-        handleClickProductoAgotado,
+        obtenerProductos,
         handleChangeBusqueda,
         busqueda
       }}

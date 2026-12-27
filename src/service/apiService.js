@@ -2,7 +2,6 @@ import clienteAxios from "../config/axios";
 
 const Api = {
   clienteAxios: clienteAxios,
-  token: localStorage.getItem("AUTH_TOKEN"),
 
   async fetch(url) {
     try {
@@ -52,7 +51,7 @@ const Api = {
     return {
       Accept: "application/json",
       "X-Requested-With": "XMLHttpRequest",
-      Authorization: `Bearer ${this.token}`,
+      Authorization: `Bearer ${localStorage.getItem("AUTH_TOKEN")}`,
     };
   },
 };
