@@ -8,6 +8,7 @@ import Producto from "../components/Producto";
 import SearchBar from "../components/SearchBar";
 import CustomModal from "../components/UI/CustomModal";
 import ButtonAdminPanel from "../components/UI/ButtonAdminPanel";
+import PedidoTexto from "../components/PedidoTexto";
 import HeroSlider from "../components/HeroSlider";
 import CategoriaBar from "../components/CategoriaBar";
 import { formatearDinero } from "../helpers";
@@ -112,6 +113,8 @@ const ProductList = ({ products }) => {
 
       <section className="overflow-y-auto flex-1 scrollbar">
         <div className="px-4 lg:px-6 pt-4 space-y-4">
+          <PedidoTexto />
+
           {!hayFiltro && <HeroSlider />}
 
           <div className="sticky top-0 z-30 -mx-4 lg:-mx-6 px-4 lg:px-6 pt-1 pb-3 bg-cream/95 backdrop-blur space-y-3">

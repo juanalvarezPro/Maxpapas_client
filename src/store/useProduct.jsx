@@ -25,6 +25,9 @@ const useProduct = () => {
     }
   }
 
+  // Opciones para armar un combo: { producto, Empaque, options }
+  const obtenerProductoDetalle = (id) => api.fetch(`detalle/${id}`);
+
   const handleClickProductoAgotado = async (id) => {
     try {
       await api.put("productos", id);
@@ -40,7 +43,7 @@ const useProduct = () => {
     obtenerProductos();
   }, []);
 
-  return {producto, listProductos, setProducto, handleClickProductoAgotado, handleSetProducto, obtenerProductoId};
+  return {producto, listProductos, setProducto, handleClickProductoAgotado, handleSetProducto, obtenerProductoId, obtenerProductoDetalle};
 };
 
 export default useProduct;

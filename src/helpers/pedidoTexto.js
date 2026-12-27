@@ -1,0 +1,333 @@
+/**
+ * Pedido por texto: convierte "carne, rojo y piña" en un combo, sin IA.
+ * Compara lo escrito con los nombres del menú tolerando errores de ortografía.
+ * Cada combo va en su propia línea o separado con "+".
+ */
+import {
+  categoriaAdiciones,
+  categoriaAlas,
+  categoriaBebidas,
+  categoriaPapas,
+  categoriaSalsas,
+} from "../utils/global.js";
+
+const NUMEROS = {
+  un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+  seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+};
+const CONECTORES = new Set([
+  "con", "y", "e", "de", "del", "la", "las", "el", "los", "en", "a", "al",
+  "por", "favor", "mas", "combo", "combos",
+]);
+// Palabras que dicen de qué categoría se está hablando
+const PISTAS = {
+  salsa: categoriaSalsas, salsas: categoriaSalsas,
+  papa: categoriaPapas, papas: categoriaPapas,
+  adicion: categoriaAdiciones, adiciones: categoriaAdiciones,
+  adicional: categoriaAdiciones, extra: categoriaAdiciones, porcion: categoriaAdiciones,
+  bebida: categoriaBebidas, bebidas: categoriaBebidas,
+  gaseosa: categoriaBebidas, jugo: categoriaBebidas,
+  ala: categoriaAlas, alas: categoriaAlas, alitas: categoriaAlas,
+};
+const EMPATE = 0.12;
+
+const limpiar = (texto) =>
+  String(texto ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Deja igual lo que suena igual: "kriolla" = "criolla", "bbq" = "bqq", "mais" = "maíz"
+const sonido = (palabra) =>
+  palabra
+    .replace(/ll/g, "y")
+    .replace(/qu(?=[ei])|q/g, "k")
+    .replace(/c(?=[ei])|z/g, "s")
+    .replace(/c(?!h)/g, "k")
+    .replace(/g(?=[ei])/g, "j")
+    .replace(/v/g, "b")
+    .replace(/(^|[^c])h/g, "$1")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/(.{3,})s$/, "$1");
+
+// Letras cambiadas, faltantes, sobrantes o en desorden
+const distancia = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,
+        d[i][j - 1] + 1,
+        d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+};
+
+const parecido = (escrita, real) => {
+  const a = sonido(escrita);
+  const b = sonido(real);
+  if (a === b) return 1;
+  if (Math.min(a.length, b.length) < 4) return 0;
+  if (b.startsWith(a)) return 0.9;
+  const maximo = Math.min(a.length, b.length) >= 7 ? 2 : 1;
+  const d = distancia(a, b);
+  return d <= maximo ? 1 - d * 0.15 : 0;
+};
+
+const palabrasDe = (nombre, esOpcion) => {
+  const todas = (limpiar(nombre).match(/[a-z0-9]+/g) ?? []).filter(
+    (p) => !/^x?\d+$/.test(p)
+  );
+  const utiles = todas.filter((p) => !CONECTORES.has(p) && !(esOpcion && PISTAS[p]));
+  return utiles.length ? utiles : todas;
+};
+
+const tokenizar = (texto) =>
+  (limpiar(texto).match(/[a-z0-9]+|,/g) ?? []).flatMap((t) => {
+    const pegado = t.match(/^(\d{1,2})([a-z]{3,})$/); // "2carne"
+    const partes = pegado ? [pegado[1], pegado[2]] : [t];
+    return partes.map((palabra) => {
+      const digitos = palabra.match(/^(\d{1,2})x?$|^x(\d{1,2})$/);
+      const numero = digitos ? Number(digitos[1] ?? digitos[2]) : NUMEROS[palabra];
+      return {
+        palabra,
+        numero: numero > 0 ? numero : undefined,
+        despues: Boolean(digitos?.[2]), // "x2" se refiere a lo anterior
+      };
+    });
+  });
+
+// Busca el nombre que mejor calza empezando en tokens[inicio]
+const buscarNombre = (tokens, inicio, candidatos, esOpcion, ajuste = () => 0) => {
+  const calces = [];
+  for (const item of candidatos) {
+    let mejor = null;
+    for (const nombre of new Set([item.nombre, item.nombre_corto].filter(Boolean))) {
+      const palabras = palabrasDe(nombre, esOpcion);
+      const libres = [...palabras];
+      let suma = 0;
+      let fin = inicio;
+      for (let i = inicio; i < tokens.length; i++) {
+        const { palabra, numero } = tokens[i];
+        if (palabra === "," || numero) break;
+        if (i > inicio && CONECTORES.has(palabra)) continue;
+        // Nombre escrito pegado: "cocacola"
+        const pegado = i === inicio && palabras.length > 1 ? parecido(palabra, palabras.join("")) : 0;
+        if (pegado && pegado !== 0.9) {
+          suma = pegado * palabras.length;
+          libres.length = 0;
+          fin = i + 1;
+          break;
+        }
+        const notas = libres.map((p) => parecido(palabra, p));
+        const nota = Math.max(0, ...notas);
+        if (!nota) break;
+        libres.splice(notas.indexOf(nota), 1);
+        suma += nota;
+        fin = i + 1;
+      }
+      if (!suma) continue;
+      const cobertura = 1 - libres.length / palabras.length;
+      const puntos = suma + 0.3 * cobertura + ajuste(item);
+      if (!mejor || puntos > mejor.puntos) mejor = { item, puntos, fin, completo: !libres.length };
+    }
+    if (mejor) calces.push(mejor);
+  }
+  if (!calces.length) return null;
+  calces.sort((a, b) => b.puntos - a.puntos);
+  const [primero] = calces;
+  const empatados = calces.filter(
+    (c) => primero.puntos - c.puntos < EMPATE && (!primero.completo || c.completo)
+  );
+  return {
+    ...primero,
+    opciones: empatados.map((c) => c.item),
+    frase: tokens.slice(inicio, primero.fin).map((t) => t.palabra).join(" "),
+  };
+};
+
+// Aplica lo que el cajero ya eligió para una frase ambigua
+const resolver = (calce, clave, elegidos) => {
+  const elegido = calce.opciones.find((o) => o.id === elegidos[clave]);
+  return elegido ? { item: elegido, dudoso: false } : { item: calce.item, dudoso: calce.opciones.length > 1 };
+};
+
+export const separarCombos = (texto) =>
+  texto.split(/[\n+;]/).map((t) => t.trim()).filter(Boolean);
+
+/** Primer paso: saca comentario, "para llevar", cantidad y producto principal. */
+export const leerProducto = (linea, productos, elegidos = {}) => {
+  const comentarios = [];
+  const [cuerpo, nota] = linea.split(/\bnota\b\s*:?/i);
+  if (nota?.trim()) comentarios.push(nota.trim());
+
+  let llevar = false;
+  const texto = cuerpo
+    .replace(/\b(?:para|pa|pra)\s+(?:lle[vb]ar|yevar)\b/gi, () => {
+      llevar = true;
+      return " , ";
+    })
+    .replace(/(^|[\s,])(sin\s+[^\s,]+)/gi, (_, antes, sin) => {
+      comentarios.push(sin.toLowerCase());
+      return `${antes} , `;
+    });
+
+  const tokens = tokenizar(texto);
+  const base = { linea, llevar, comentario: comentarios.join(", "), cantidad: 1 };
+  const ingredientes = [categoriaAdiciones, categoriaSalsas, categoriaPapas, categoriaAlas];
+  const ajuste = (p) => (ingredientes.includes(p.categoria_id) ? -0.2 : 0);
+
+  for (let i = 0; i < tokens.length; i++) {
+    const { palabra, numero } = tokens[i];
+    if (palabra === "," || numero || CONECTORES.has(palabra)) continue;
+    const calce = buscarNombre(tokens, i, productos, false, ajuste);
+    if (!calce) continue;
+    const clave = `producto:${calce.frase}`;
+    const { item, dudoso } = resolver(calce, clave, elegidos);
+
+    let desde = i;
+    while (desde > 0 && CONECTORES.has(tokens[desde - 1].palabra)) desde--;
+    let hasta = calce.fin;
+    let cantidad = 1;
+    if (tokens[desde - 1]?.numero && !tokens[desde - 1].despues) {
+      cantidad = tokens[--desde].numero;
+    } else if (tokens[hasta]?.despues) {
+      cantidad = tokens[hasta++].numero;
+    }
+    return {
+      ...base,
+      producto: item,
+      cantidad,
+      duda: dudoso ? { clave, frase: calce.frase, opciones: calce.opciones } : null,
+      resto: [...tokens.slice(0, desde), { palabra: "," }, ...tokens.slice(hasta)],
+    };
+  }
+  return { ...base, producto: null, resto: tokens };
+};
+
+/** Segundo paso: reconoce salsas, papas, bebidas... entre las opciones del combo. */
+export const leerOpciones = (lectura, detalle, elegidos = {}) => {
+  const principal = detalle?.producto ?? lectura.producto;
+  const opciones = [
+    ...new Map(
+      (detalle?.options ?? []).flatMap((o) => o.productos).map((p) => [p.id, p])
+    ).values(),
+  ];
+  const escogidos = [];
+  const errores = [];
+  const avisos = [];
+  const desconocidas = [];
+  const dudas = lectura.duda ? [lectura.duda] : [];
+  const deCategoria = (id) => escogidos.filter((p) => p.categoria_id === id);
+
+  const necesitaPapas = detalle && principal.necesita_papas != false;
+  const maxAlas = principal.cantidad_alas === 4 ? 1 : 2;
+  let pista = null;
+  let cantidad = null;
+
+  // Si un nombre existe en varias categorías ("criolla" es papa y adición) decide el contexto
+  const ajuste = (p) => {
+    if (p.categoria_id === pista) return 0.5;
+    if (p.categoria_id === categoriaPapas) {
+      return necesitaPapas && !deCategoria(categoriaPapas).length ? 0.4 : -0.4;
+    }
+    if (p.categoria_id === categoriaSalsas) return 0.25;
+    if (p.categoria_id === categoriaAlas) return -0.2;
+    return 0;
+  };
+
+  const { resto } = lectura;
+  for (let i = 0; i < resto.length; ) {
+    const { palabra, numero, despues } = resto[i];
+    if (numero) {
+      const ultimo = escogidos[escogidos.length - 1];
+      if (despues && ultimo) ultimo.cantidad = numero;
+      else cantidad = numero;
+      i++;
+      continue;
+    }
+    if (palabra === "," || CONECTORES.has(palabra)) {
+      i++;
+      continue;
+    }
+    if (PISTAS[palabra]) {
+      pista = PISTAS[palabra];
+      i++;
+      continue;
+    }
+    const calce = buscarNombre(resto, i, opciones, true, ajuste);
+    if (!calce) {
+      desconocidas.push(palabra);
+      cantidad = null;
+      i++;
+      continue;
+    }
+    const clave = `${principal.id}:${calce.frase}`;
+    const { item, dudoso } = resolver(calce, clave, elegidos);
+    if (dudoso) dudas.push({ clave, frase: calce.frase, opciones: calce.opciones });
+    const repetido = escogidos.find((p) => p.id === item.id);
+    if (repetido) repetido.cantidad += cantidad ?? 1;
+    else escogidos.push({ ...item, cantidad: cantidad ?? 1, comboPrincipal: false });
+    cantidad = null;
+    i = calce.fin;
+  }
+  if (cantidad) desconocidas.push(String(cantidad));
+
+  const papas = deCategoria(categoriaPapas);
+  const salsasAlas = deCategoria(categoriaAlas);
+  const papasDisponibles = opciones.filter((p) => p.categoria_id === categoriaPapas);
+  const faltanPapas = Boolean(necesitaPapas) && papas.length === 0;
+
+  if (desconocidas.length) errores.push(`No entendí: ${desconocidas.join(", ")}`);
+  if (papas.length > 1) errores.push("Solo va un tipo de papa por combo");
+  if (faltanPapas && !papasDisponibles.length) errores.push("No hay papas disponibles para este combo");
+  if (salsasAlas.length > maxAlas) errores.push(`Solo ${maxAlas} salsa(s) para las alas`);
+  if (principal.cantidad_alas > 0 && detalle && !salsasAlas.length) {
+    avisos.push('Sin salsa para las alas (escribe "alas bbq")');
+  }
+  if (lectura.llevar && !detalle) avisos.push("Este producto no lleva empaque");
+
+  return {
+    ...lectura,
+    producto: principal,
+    detalles: {
+      salsas: deCategoria(categoriaSalsas),
+      salsasAlas,
+      papas,
+      adiciones: deCategoria(categoriaAdiciones),
+      bebidas: deCategoria(categoriaBebidas),
+    },
+    empaque: lectura.llevar && detalle ? Number(detalle.Empaque) || 0 : 0,
+    llevar: lectura.llevar && Boolean(detalle),
+    faltanPapas,
+    papasDisponibles,
+    dudas,
+    errores,
+    avisos,
+    listo: !errores.length && !dudas.length && !faltanPapas,
+  };
+};
+
+const sumar = (items) => items.reduce((t, p) => t + p.cantidad * p.precio, 0);
+
+/** Arma el ítem con la misma forma y el mismo cálculo que el armador de combos. */
+export const armarItem = (leido, uuid) => {
+  const { producto, cantidad, detalles, empaque, llevar, comentario } = leido;
+  const { salsas, adiciones, bebidas } = detalles;
+  const cantidadSalsas = salsas.reduce((t, s) => t + s.cantidad, 0);
+  const salsasExtra =
+    cantidadSalsas > producto.cantidad_salsas ? cantidadSalsas - producto.cantidad_salsas : 0;
+  const valorSalsas = salsasExtra ? salsasExtra * salsas[0].precio : 0;
+  return {
+    uuid,
+    total: (producto.precio + valorSalsas + sumar(adiciones) + sumar(bebidas) + empaque) * cantidad,
+    stateEnvio: llevar,
+    totalEnvio: empaque,
+    combo: [{ ...producto, cantidad, comboPrincipal: true }],
+    comentario,
+    detalles,
+  };
+};
