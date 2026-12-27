@@ -228,12 +228,12 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   let pista = null;
   let cantidad = null;
 
-  // Si un nombre existe en varias categorías ("criolla" es papa y adición) decide el contexto
+  // Si un nombre existe en varias categorías decide el contexto. "criolla" siempre es
+  // la papa del combo, salvo que justo antes diga "adición", "extra" o "porción".
+  let pideAdicion = false;
   const ajuste = (p) => {
+    if (p.categoria_id === categoriaPapas) return pideAdicion ? -0.4 : 0.8;
     if (p.categoria_id === pista) return 0.5;
-    if (p.categoria_id === categoriaPapas) {
-      return necesitaPapas && !deCategoria(categoriaPapas).length ? 0.4 : -0.4;
-    }
     if (p.categoria_id === categoriaSalsas) return 0.25;
     if (p.categoria_id === categoriaAlas) return -0.2;
     return 0;
@@ -250,15 +250,21 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
       continue;
     }
     if (palabra === "," || CONECTORES.has(palabra)) {
+      if (palabra === ",") pideAdicion = false;
       i++;
       continue;
     }
     if (PISTAS[palabra]) {
-      pista = PISTAS[palabra];
+      // "adición papa criolla" sigue siendo una adición
+      if (!(pideAdicion && PISTAS[palabra] === categoriaPapas)) {
+        pista = PISTAS[palabra];
+        pideAdicion = pista === categoriaAdiciones;
+      }
       i++;
       continue;
     }
     const calce = buscarNombre(resto, i, opciones, true, ajuste);
+    pideAdicion = false;
     if (!calce) {
       desconocidas.push(palabra);
       cantidad = null;
@@ -276,13 +282,20 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   }
   if (cantidad) desconocidas.push(String(cantidad));
 
-  const papas = deCategoria(categoriaPapas);
+  // Va una sola papa por combo: si escribieron varias, se pregunta cuál
+  let papas = deCategoria(categoriaPapas).map((p) => ({ ...p, cantidad: 1 }));
   const salsasAlas = deCategoria(categoriaAlas);
   const papasDisponibles = opciones.filter((p) => p.categoria_id === categoriaPapas);
   const faltanPapas = Boolean(necesitaPapas) && papas.length === 0;
 
   if (desconocidas.length) errores.push(`No entendí: ${desconocidas.join(", ")}`);
-  if (papas.length > 1) errores.push("Solo va un tipo de papa por combo");
+  if (papas.length > 1) {
+    const frase = papas.map((p) => p.nombre).join(" y ");
+    const clave = `${principal.id}:papas:${frase}`;
+    const elegida = papasDisponibles.find((p) => p.id === elegidos[clave]);
+    if (elegida) papas = [{ ...elegida, cantidad: 1, comboPrincipal: false }];
+    else dudas.push({ clave, frase, opciones: papasDisponibles });
+  }
   if (faltanPapas && !papasDisponibles.length) errores.push("No hay papas disponibles para este combo");
   if (salsasAlas.length > maxAlas) errores.push(`Solo ${maxAlas} salsa(s) para las alas`);
   if (principal.cantidad_alas > 0 && detalle && !salsasAlas.length) {
