@@ -26,7 +26,7 @@ const PISTAS = {
   adicion: categoriaAdiciones, adiciones: categoriaAdiciones,
   adicional: categoriaAdiciones, extra: categoriaAdiciones, porcion: categoriaAdiciones,
   bebida: categoriaBebidas, bebidas: categoriaBebidas,
-  gaseosa: categoriaBebidas, jugo: categoriaBebidas,
+  gaseosa: categoriaBebidas, jugo: categoriaBebidas, hit: categoriaBebidas,
   ala: categoriaAlas, alas: categoriaAlas, alitas: categoriaAlas,
 };
 const EMPATE = 0.12;
@@ -81,7 +81,8 @@ const parecido = (escrita, real) => {
 
 const palabrasDe = (nombre, esOpcion) => {
   const todas = (limpiar(nombre).match(/[a-z0-9]+/g) ?? []).filter(
-    (p) => !/^x?\d+$/.test(p)
+    // Ni números ni iniciales: "P Criolla", "Huevos X3"
+    (p) => !/^x?\d+$/.test(p) && p.length > 1
   );
   const utiles = todas.filter((p) => !CONECTORES.has(p) && !(esOpcion && PISTAS[p]));
   return utiles.length ? utiles : todas;
@@ -118,16 +119,28 @@ const buscarNombre = (tokens, inicio, candidatos, esOpcion, ajuste = () => 0) =>
         const { palabra, numero } = tokens[i];
         if (palabra === "," || palabra === "sin" || numero) break;
         if (i > inicio && CONECTORES.has(palabra)) continue;
+        const notas = libres.map((p) => parecido(palabra, p));
+        const nota = Math.max(0, ...notas);
         // Nombre escrito pegado: "cocacola"
         const pegado = i === inicio && palabras.length > 1 ? parecido(palabra, palabras.join("")) : 0;
-        if (pegado && pegado !== 0.9) {
+        if (pegado > nota && pegado !== 0.9) {
           suma = pegado * palabras.length;
           libres.length = 0;
           fin = i + 1;
           break;
         }
-        const notas = libres.map((p) => parecido(palabra, p));
-        const nota = Math.max(0, ...notas);
+        // Al revés: "coca cola" cuando el menú dice "CocaCola"
+        const siguiente = tokens[i + 1]?.palabra ?? "";
+        const junto =
+          siguiente.length > 2 && !CONECTORES.has(siguiente)
+            ? libres.findIndex((p) => sonido(palabra + siguiente) === sonido(p))
+            : -1;
+        if (junto !== -1) {
+          libres.splice(junto, 1);
+          suma += 1;
+          fin = ++i + 1;
+          continue;
+        }
         if (!nota) break;
         libres.splice(notas.indexOf(nota), 1);
         suma += nota;
@@ -243,6 +256,9 @@ export const leerProducto = (linea, productos, elegidos = {}) => {
   const ingredientes = [categoriaAdiciones, categoriaSalsas, categoriaPapas, categoriaAlas];
   const ajuste = (p) => (ingredientes.includes(p.categoria_id) ? -0.2 : 0);
 
+  // Si antes del producto hay otras palabras se confirma: con el chorizo agotado,
+  // "chorizo francesa bbq" no puede volverse un Chicken BBQ
+  let hayAntes = false;
   for (let i = 0; i < tokens.length; i++) {
     const { palabra, numero } = tokens[i];
     if (palabra === "sin") {
@@ -251,7 +267,10 @@ export const leerProducto = (linea, productos, elegidos = {}) => {
     }
     if (palabra === "," || numero || CONECTORES.has(palabra)) continue;
     const calce = buscarNombre(tokens, i, productos, false, ajuste);
-    if (!calce) continue;
+    if (!calce) {
+      if (!PISTAS[palabra]) hayAntes = true;
+      continue;
+    }
     const clave = `producto:${calce.frase}`;
     const { item, dudoso } = resolver(calce, clave, elegidos);
 
@@ -268,7 +287,7 @@ export const leerProducto = (linea, productos, elegidos = {}) => {
       ...base,
       producto: item,
       cantidad,
-      duda: dudoso ? { clave, frase: calce.frase, opciones: calce.opciones } : null,
+      duda: dudoso || (hayAntes && elegidos[clave] !== item.id) ? { clave, frase: calce.frase, opciones: calce.opciones } : null,
       resto: [...tokens.slice(0, desde), { palabra: "," }, ...tokens.slice(hasta)],
     };
   }
@@ -303,9 +322,12 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   let pideAdicion = false;
   const ajuste = (p) => {
     if (p.categoria_id === categoriaPapas) return pideAdicion ? -0.4 : 0.8;
-    if (p.categoria_id === pista) return 0.5;
+    if (p.categoria_id === pista) return 0.6;
     if (p.categoria_id === categoriaSalsas) return 0.25;
-    if (p.categoria_id === categoriaAlas) return -0.2;
+    // En un combo con alas, "bbq" es primero la salsa de las alas
+    if (p.categoria_id === categoriaAlas) {
+      return principal.cantidad_alas > 0 && !deCategoria(categoriaAlas).length ? 0.4 : -0.2;
+    }
     return 0;
   };
 
