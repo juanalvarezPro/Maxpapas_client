@@ -9,6 +9,8 @@ export default function Resumen() {
     handleSetProductoEdit,
     handleEliminarPedido,
     agregarAlPedido,
+    itemEnTexto,
+    setItemEnTexto,
   } = useQuisco();
   return (
     <>
@@ -18,6 +20,8 @@ export default function Resumen() {
           producto={producto}
           Editar={handleSetProductoEdit}
           Eliminar={handleEliminarPedido}
+          EditarTexto={setItemEnTexto}
+          enEdicion={producto.uuid === itemEnTexto?.uuid}
           Duplicar={(item) => agregarAlPedido([{ ...item, uuid: uuidv4() }])}
         />
       ))}
