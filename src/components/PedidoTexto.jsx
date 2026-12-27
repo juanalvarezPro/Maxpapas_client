@@ -3,7 +3,14 @@ import { v4 as uuidv4 } from "uuid";
 import { toast } from "react-toastify";
 import useQuisco from "../hooks/useQuiosco";
 import { formatearDinero, formatter } from "../helpers";
-import { armarItem, leerOpciones, leerProducto, separarCombos } from "../helpers/pedidoTexto";
+import {
+  agregarALinea,
+  armarItem,
+  leerOpciones,
+  leerProducto,
+  separarCombos,
+  unaIgual,
+} from "../helpers/pedidoTexto";
 
 // Las opciones se vuelven a pedir seguido porque los productos se pueden agotar
 const VIGENCIA_DETALLE = 30000;
@@ -95,10 +102,16 @@ const PedidoTexto = () => {
   const elegirPapa = (indice, papa) =>
     setTexto(
       lineas
-        // Al final de la línea, pero antes de la nota
-        .map((l, i) => (i === indice ? l.replace(/(\s*\bnota\b.*)?$/i, (nota) => `, ${/papa/i.test(papa.nombre) ? "" : "papa "}${papa.nombre}${nota}`) : l))
+        .map((l, i) =>
+          i === indice
+            ? agregarALinea(l, /papa/i.test(papa.nombre) ? papa.nombre : `papa ${papa.nombre}`)
+            : l
+        )
         .join("\n")
     );
+  // Queda escrita en su propia línea, para poder cambiarle algo
+  const agregarOtraIgual = (indice) =>
+    setTexto(lineas.flatMap((l, i) => (i === indice ? [l, unaIgual(l)] : [l])).join("\n"));
 
   return (
     <form
@@ -169,6 +182,15 @@ const PedidoTexto = () => {
                     ))}
                     {c.faltanPapas && c.papasDisponibles.length > 0 && (
                       <Opciones titulo="¿Qué papas?" opciones={c.papasDisponibles} onElegir={(p) => elegirPapa(i, p)} />
+                    )}
+                    {c.listo && (
+                      <button
+                        type="button"
+                        onClick={() => agregarOtraIgual(i)}
+                        className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-ink ring-1 ring-line hover:ring-primary active:scale-95"
+                      >
+                        + Otra igual
+                      </button>
                     )}
                   </>
                 )}

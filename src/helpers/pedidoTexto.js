@@ -17,7 +17,7 @@ const NUMEROS = {
 };
 const CONECTORES = new Set([
   "con", "y", "e", "de", "del", "la", "las", "el", "los", "en", "a", "al",
-  "por", "favor", "mas", "combo", "combos",
+  "por", "favor", "mas", "pero", "combo", "combos",
 ]);
 // Palabras que dicen de qué categoría se está hablando
 const PISTAS = {
@@ -180,8 +180,47 @@ const finDeSin = (tokens, inicio, opciones = []) => {
   return tokens[fin]?.palabra === "ni" ? finDeSin(tokens, fin + 1, opciones) : fin;
 };
 
-export const separarCombos = (texto) =>
-  texto.split(/[\n+;]/).map((t) => t.trim()).filter(Boolean);
+// Agrega algo a la línea de un combo, antes de la nota si tiene
+export const agregarALinea = (linea, extra) =>
+  linea.replace(/(\s*\bnota\b.*)?$/i, (nota) => `, ${extra}${nota}`);
+
+// La misma línea pero de a un combo: "2 carne roja" → "carne roja"
+export const unaIgual = (linea) =>
+  linea.replace(/^\s*(\d{1,2}x?|x\d{1,2}|[a-z]+)\s+/i, (todo, numero) =>
+    /\d/.test(numero) || NUMEROS[numero.toLowerCase()] ? "" : todo
+  );
+
+const OTRA_IGUAL =
+  /(?:[\s,]+y)?(?:^|[\s,]+)(?:otr[ao]s?(?:\s+(\d{1,2}|[a-z]+))?|una?|uno)\s+i[gw]?u?al(?:es|it[ao]s?)?(?![a-z])/i;
+
+/**
+ * Un texto por combo. "carne criolla y otra igual" repite el combo anterior, y lo que
+ * siga se le suma a la copia: "otra igual sin cebolla".
+ */
+export const separarCombos = (texto) => {
+  const lineas = [];
+  for (const parte of texto.split(/[\n+;]/)) {
+    let resto = parte.trim();
+    let copia = null; // combo que se está repitiendo
+    let calce = resto.match(OTRA_IGUAL);
+    while (calce) {
+      const antes = resto.slice(0, calce.index).trim();
+      const cantidad = calce[1] ? Number(calce[1]) || NUMEROS[calce[1].toLowerCase()] : 1;
+      if (copia && antes) lineas[lineas.length - 1] = agregarALinea(copia, antes);
+      else if (antes) lineas.push(antes);
+      if (!cantidad || !lineas.length) break;
+      const base = unaIgual(lineas[lineas.length - 1]);
+      copia = cantidad > 1 ? `${cantidad} ${base}` : base;
+      lineas.push(copia);
+      resto = resto.slice(calce.index + calce[0].length).replace(/^[\s,]+/, "");
+      calce = resto.match(OTRA_IGUAL);
+    }
+    if (!resto) continue;
+    if (copia) lineas[lineas.length - 1] = agregarALinea(copia, resto);
+    else lineas.push(resto);
+  }
+  return lineas;
+};
 
 /** Primer paso: saca comentario, "para llevar", cantidad y producto principal. */
 export const leerProducto = (linea, productos, elegidos = {}) => {
@@ -272,6 +311,17 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
     const { palabra, numero, despues } = resto[i];
     if (palabra === "sin") {
       const fin = finDeSin(resto, i + 1, opciones);
+      // "otra igual sin piña": si ya estaba escogido se quita, no hace falta comentario
+      let j = i + 1;
+      while (j < fin && (CONECTORES.has(resto[j].palabra) || PISTAS[resto[j].palabra])) j++;
+      const quitado = j < fin && buscarNombre(resto, j, escogidos, true);
+      if (quitado && quitado.fin === fin) {
+        escogidos.splice(escogidos.indexOf(quitado.item), 1);
+        cantidad = null;
+        pideAdicion = false;
+        i = fin;
+        continue;
+      }
       const frase = resto.slice(i, fin).map((t) => t.original).join(" ");
       if (fin > i + 1) quitar.push(frase);
       else desconocidas.push(frase);
