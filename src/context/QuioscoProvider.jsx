@@ -139,6 +139,16 @@ const {
 
   const agregarAlPedido = (items) => setPedido((actual) => actual.concat(items));
 
+  // Ítem del pedido que se está editando en el renglón de texto
+  const [itemEnTexto, setItemEnTexto] = useState(null);
+  const reemplazarEnPedido = (uuid, items) =>
+    setPedido((actual) => {
+      const posicion = actual.findIndex((item) => item.uuid === uuid);
+      if (posicion === -1) return actual.concat(items);
+      const otros = (lista) => lista.filter((item) => item.uuid !== uuid);
+      return [...otros(actual.slice(0, posicion)), ...items, ...otros(actual.slice(posicion))];
+    });
+
   const handleEliminarPedido = (uuid) => {
     const productosfiltrados = pedido.filter(
       (combo) => combo.uuid !== uuid
@@ -159,6 +169,9 @@ const {
       value={{
         addOrder,
         agregarAlPedido,
+        itemEnTexto,
+        setItemEnTexto,
+        reemplazarEnPedido,
         agregarCombo,
         setPreviewCombo,
         handleDuplicate,

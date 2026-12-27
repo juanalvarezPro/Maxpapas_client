@@ -155,7 +155,10 @@ const buscarNombre = (tokens, inicio, candidatos, esOpcion, ajuste = () => 0) =>
 
 // Aplica lo que el cajero ya eligió para una frase ambigua
 const resolver = (calce, clave, elegidos) => {
-  const elegido = calce.opciones.find((o) => o.id === elegidos[clave]);
+  const elegido =
+    calce.opciones.find((o) => o.id === elegidos[clave]) ??
+    // Al editar un combo ya armado se respeta lo que tenía
+    calce.opciones.find((o) => elegidos.preferidos?.includes(o.id));
   return elegido ? { item: elegido, dudoso: false } : { item: calce.item, dudoso: calce.opciones.length > 1 };
 };
 
@@ -427,6 +430,34 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
     errores,
     avisos,
     listo: !errores.length && !dudas.length && !faltanPapas,
+  };
+};
+
+/** Lo contrario de leer: escribe un ítem del pedido como renglón para poder editarlo. */
+export const escribirItem = ({ combo, detalles, stateEnvio, comentario }) => {
+  const [principal] = combo;
+  // Los números del nombre ("X3") se leerían como cantidades
+  const nombre = (p) =>
+    p.nombre.replace(/(^|\s)x?\d+(?=\s|$)/gi, " ").replace(/[\n+;,]/g, " ").replace(/\s+/g, " ").trim();
+  const lista = (items, pista, yaLoDice) =>
+    items.map((p) =>
+      [p.cantidad > 1 && p.cantidad, !yaLoDice?.test(p.nombre) && pista, nombre(p)]
+        .filter(Boolean)
+        .join(" ")
+    );
+  const nota = (comentario ?? "").replace(/\bnota\b\s*:?/gi, " ").replace(/[\n+;]+/g, ", ").trim();
+  const partes = [
+    `${principal.cantidad > 1 ? `${principal.cantidad} ` : ""}${nombre(principal)}`,
+    ...lista(detalles.papas, "papa", /papa/i),
+    ...lista(detalles.salsas, "salsa", /salsa/i),
+    ...lista(detalles.salsasAlas, "alas", /alas/i),
+    ...lista(detalles.adiciones, "adición", /adici[oó]n/i),
+    ...lista(detalles.bebidas, "bebida", /bebida/i),
+    ...(stateEnvio ? ["para llevar"] : []),
+  ];
+  return {
+    texto: `${partes.join(", ").toLowerCase()}${nota ? ` nota: ${nota}` : ""}`,
+    preferidos: [principal, ...Object.values(detalles).flat()].map((p) => p.id),
   };
 };
 

@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { formatearDinero, formatter } from "../helpers";
+import { FaRegKeyboard } from "react-icons/fa6";
 import { ButtonDelete, ButtonEdit } from "./UI";
 import { categoriaBebidas } from "../utils/global";
 
-export default function ResumenPedido({ producto, Eliminar, Editar, Duplicar }) {
+export default function ResumenPedido({ producto, Eliminar, Editar, Duplicar, EditarTexto, enEdicion }) {
   const { stateEnvio, combo, detalles, total, uuid, comentario } = producto;
 
   return (
-    <div className="card flex w-full mb-3 p-3.5 text-sm gap-3 animate-fade-up">
+    <div className={`card flex w-full mb-3 p-3.5 text-sm gap-3 animate-fade-up ${enEdicion ? "ring-2 ring-info" : ""}`}>
       <div className="flex-1 min-w-0 space-y-1">
         <h1
           className={`tag-llevar mb-1 ${
@@ -99,6 +100,16 @@ export default function ResumenPedido({ producto, Eliminar, Editar, Duplicar }) 
       </div>
       <div className="flex flex-col items-end justify-between gap-3 shrink-0">
         <div className="flex gap-1.5 justify-end">
+          {/* Editar en el renglón de texto: solo en escritorio */}
+          <button
+            type="button"
+            title="Editar escribiendo"
+            aria-label="Editar escribiendo"
+            onClick={() => EditarTexto(producto)}
+            className="icon-btn hidden lg:inline-flex bg-primary-100 text-primary-800 hover:bg-primary hover:text-ink"
+          >
+            <FaRegKeyboard />
+          </button>
         <Link
             className={`${
               combo[0].modal_rapido ? "invisible" : "visible"

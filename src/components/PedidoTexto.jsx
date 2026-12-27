@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { toast } from "react-toastify";
 import useQuisco from "../hooks/useQuiosco";
@@ -6,6 +6,7 @@ import { formatearDinero, formatter } from "../helpers";
 import {
   agregarALinea,
   armarItem,
+  escribirItem,
   leerOpciones,
   leerProducto,
   separarCombos,
@@ -38,7 +39,16 @@ const Opciones = ({ titulo, opciones, onElegir }) => (
 
 // Escribe "carne, rojo y piña" y se arma el combo, sin pasar por los botones
 const PedidoTexto = () => {
-  const { listProductos, obtenerProductoDetalle, agregarAlPedido } = useQuisco();
+  const {
+    listProductos,
+    obtenerProductoDetalle,
+    agregarAlPedido,
+    itemEnTexto,
+    setItemEnTexto,
+    reemplazarEnPedido,
+    pedido,
+  } = useQuisco();
+  const campo = useRef(null);
   const [texto, setTexto] = useState("");
   const [elegidos, setElegidos] = useState({});
   const [detalles, setDetalles] = useState({});
@@ -90,12 +100,37 @@ const PedidoTexto = () => {
   const listo = combos.length > 0 && combos.every((c) => c.listo);
   const total = items.reduce((suma, item) => suma + (item?.total ?? 0), 0);
 
-  const agregar = () => {
-    if (!listo) return;
-    agregarAlPedido(items.map((item) => ({ ...item, uuid: uuidv4() })));
-    toast.success(items.length === 1 ? "Combo agregado" : `${items.length} combos agregados`);
+  // Si lo borran del pedido mientras se edita, vuelve a ser un combo nuevo
+  const editando = pedido.some((item) => item.uuid === itemEnTexto?.uuid);
+
+  useEffect(() => {
+    if (!itemEnTexto) return;
+    const { texto: renglon, preferidos } = escribirItem(itemEnTexto);
+    setTexto(renglon);
+    setElegidos({ preferidos });
+    campo.current?.focus();
+    campo.current?.scrollIntoView({ block: "center" });
+  }, [itemEnTexto]);
+
+  useEffect(() => () => setItemEnTexto(null), []);
+
+  const limpiar = () => {
     setTexto("");
     setElegidos({});
+    setItemEnTexto(null);
+  };
+
+  const agregar = () => {
+    if (!listo) return;
+    const nuevos = items.map((item) => ({ ...item, uuid: uuidv4() }));
+    if (editando) {
+      reemplazarEnPedido(itemEnTexto.uuid, nuevos);
+      toast.success("Cambios guardados");
+    } else {
+      agregarAlPedido(nuevos);
+      toast.success(items.length === 1 ? "Combo agregado" : `${items.length} combos agregados`);
+    }
+    limpiar();
   };
 
   const elegir = (clave, opcion) => setElegidos((prev) => ({ ...prev, [clave]: opcion.id }));
@@ -122,7 +157,16 @@ const PedidoTexto = () => {
       }}
     >
       <label htmlFor="pedidoTexto" className="sr-only">Pedido por texto</label>
+      {editando && (
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <p className="font-bold text-info">Editando un producto del pedido</p>
+          <button type="button" onClick={limpiar} className="font-semibold text-ink-soft underline">
+            Cancelar
+          </button>
+        </div>
+      )}
       <textarea
+        ref={campo}
         id="pedidoTexto"
         value={texto}
         rows={Math.min(5, Math.max(1, texto.split("\n").length))}
@@ -198,7 +242,7 @@ const PedidoTexto = () => {
             ))}
           </ul>
           <button type="submit" disabled={!listo} className={`${listo ? "btn-dark" : "btn-muted"} w-full justify-between`}>
-            <span>Agregar al pedido</span>
+            <span>{editando ? "Guardar cambios" : "Agregar al pedido"}</span>
             <span className="font-display">{formatearDinero(total)}</span>
           </button>
         </>
