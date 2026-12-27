@@ -29,13 +29,32 @@ const useOrdenes = () => {
     }
   };
   
-  const payOrder = () => {
-    const { id } = orden;
-    if (pay == 0) {
-      handleChangePay(id, Efectivo);
-    } else {
-      handleChangePay(id, Transferencia);
+  // Cobra cada orden del grupo con el mismo método de pago
+  const payGrupo = async (ids, metodo_pago) => {
+    const fallidas = [];
+    for (const id of ids) {
+      try {
+        await api.put(`pedidos/update-pay/${id}`, { metodo_pago });
+      } catch (error) {
+        console.log(error);
+        fallidas.push(id);
+      }
     }
+    if (fallidas.length === 0) {
+      toast.success(`${ids.length} órdenes pagadas`);
+    } else {
+      toast.error(
+        `Quedaron sin pagar: ${fallidas.map((id) => `#${id}`).join(", ")}. Cóbralas de nuevo.`,
+        { autoClose: false }
+      );
+    }
+  };
+
+  const payOrder = () => {
+    const { id, ids } = orden;
+    const metodo = pay == Transferencia ? Transferencia : Efectivo;
+    if (ids?.length > 1) payGrupo(ids, metodo);
+    else handleChangePay(id, metodo);
   };
   
 

@@ -7,7 +7,7 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido, turnoActual }) => {
+const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
@@ -18,7 +18,7 @@ const ItemOrden = ({ pedido, turnoActual }) => {
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
-    <details className="group card w-full mb-3 overflow-hidden animate-fade-up">
+    <details className={`group card w-full mb-3 overflow-hidden animate-fade-up ${agrupada ? "ring-2 ring-primary" : ""}`}>
       <summary className="flex flex-wrap sm:flex-nowrap w-full items-center justify-between gap-3 p-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-primary-50/60 transition">
         <div className="flex items-center gap-3 min-w-0">
           <div
@@ -27,6 +27,16 @@ const ItemOrden = ({ pedido, turnoActual }) => {
             onKeyDown={(e) => e.stopPropagation()}
             onKeyUp={(e) => e.preventDefault()}
           >
+            {onAgrupar && (
+              <input
+                type="checkbox"
+                checked={agrupada}
+                onChange={onAgrupar}
+                aria-label={`Agrupar la orden #${id}`}
+                title="Agrupar en una sola factura"
+                className="h-7 w-7 shrink-0 cursor-pointer accent-primary"
+              />
+            )}
             <input
               type="text"
               value={turno}

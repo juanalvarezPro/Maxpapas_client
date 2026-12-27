@@ -58,6 +58,20 @@ export const setTurno = (pedidoId, turno) => {
   localStorage.setItem(TURNOS_KEY, JSON.stringify(turnos));
 };
 
+// ---- Agrupar órdenes en una sola factura ----
+// Las órdenes no se modifican: solo se suman para cobrarlas e imprimirlas juntas.
+export const agruparPedidos = (pedidos) => {
+  const unir = (valores, separador) => [...new Set(valores.filter(Boolean))].join(separador);
+  return {
+    ...pedidos[0],
+    ids: pedidos.map((p) => p.id),
+    cliente: unir(pedidos.map((p) => p.cliente), ", "),
+    turno: unir(pedidos.map((p) => getTurno(p.id)), "-"),
+    productos: pedidos.flatMap((p) => p.productos),
+    total: pedidos.reduce((suma, p) => suma + Number(p.total), 0),
+  };
+};
+
 // ---- Tiempo estimado de preparación ----
 export const MINUTOS_POR_PEDIDO = 4;
 // El turnero es de 2 dígitos: va de 00 a 99 y vuelve a 00.

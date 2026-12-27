@@ -3,6 +3,7 @@ import useSWR from 'swr'
 import clienteAxios from '../config/axios'
 import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
+import BarraAgrupar from '../components/BarraAgrupar';
 import { MINUTOS_POR_PEDIDO, siguienteTurno } from '../helpers';
 
 export default function BandejaOrdenes() {
@@ -12,6 +13,9 @@ export default function BandejaOrdenes() {
     setTurnoActual(valor);
     localStorage.setItem("MAXPAPAS_TURNO_ACTUAL", valor);
   };
+  const [agrupadas, setAgrupadas] = useState([]);
+  const alternarGrupo = (id) =>
+    setAgrupadas((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   const token = localStorage.getItem("AUTH_TOKEN");
   const fetcher = () =>
     clienteAxios(`/api/pedidos/estado/${receivedStatus}`, {
@@ -57,6 +61,7 @@ export default function BandejaOrdenes() {
         </button>
         <span className="text-ink-muted">
           Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
+          {" "}Marca varias órdenes para sumarlas en una sola factura.
         </span>
       </div>
       {pedidos.length === 0 && (
@@ -65,7 +70,19 @@ export default function BandejaOrdenes() {
           <p className="mt-3 font-bold text-ink">No hay órdenes pendientes</p>
         </div>
       )}
-      {pedidos.map((pedido)=>(<ItemOrden key={pedido.id} pedido={pedido} turnoActual={turnoActual} />))}
+      {pedidos.map((pedido) => (
+        <ItemOrden
+          key={pedido.id}
+          pedido={pedido}
+          turnoActual={turnoActual}
+          agrupada={agrupadas.includes(pedido.id)}
+          onAgrupar={() => alternarGrupo(pedido.id)}
+        />
+      ))}
+      <BarraAgrupar
+        pedidos={pedidos.filter((pedido) => agrupadas.includes(pedido.id))}
+        onQuitar={() => setAgrupadas([])}
+      />
     </div>
   );
 }
