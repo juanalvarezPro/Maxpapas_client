@@ -34,6 +34,7 @@ const QuioscoProvider = ({ children }) => {
     handleClickProductoAgotado,
     handleSetProducto,
     obtenerProductoId,
+    obtenerProductoDetalle,
   } = useProduct();
 
   /*------------Context Combo---------------*/
@@ -136,6 +137,8 @@ const {
    setPedido(pedido.concat(newPedido));
  };
 
+  const agregarAlPedido = (items) => setPedido((actual) => actual.concat(items));
+
   const handleEliminarPedido = (uuid) => {
     const productosfiltrados = pedido.filter(
       (combo) => combo.uuid !== uuid
@@ -155,6 +158,7 @@ const {
     <QuioscoContext.Provider
       value={{
         addOrder,
+        agregarAlPedido,
         agregarCombo,
         setPreviewCombo,
         handleDuplicate,
@@ -201,6 +205,7 @@ const {
         producto,
         listProductos,
         obtenerProductoId,
+        obtenerProductoDetalle,
         handleSetProducto,
         pedido,
         pedidoFinal,
