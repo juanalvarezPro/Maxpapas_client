@@ -3,7 +3,7 @@ import { formatearDinero, formatter } from "../helpers";
 import { ButtonDelete, ButtonEdit } from "./UI";
 import { categoriaBebidas } from "../utils/global";
 
-export default function ResumenPedido({ producto, Eliminar, Editar }) {
+export default function ResumenPedido({ producto, Eliminar, Editar, Duplicar }) {
   const { stateEnvio, combo, detalles, total, uuid, comentario } = producto;
 
   return (
@@ -117,6 +117,13 @@ export default function ResumenPedido({ producto, Eliminar, Editar }) {
             }}
           />
         </div>
+        <button
+          type="button"
+          onClick={() => Duplicar(producto)}
+          className="rounded-full bg-cream px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line whitespace-nowrap hover:ring-primary active:scale-95"
+        >
+          + Otra igual
+        </button>
         <h2 className="font-display text-base font-semibold text-ink whitespace-nowrap">{formatearDinero(total)}</h2>
       </div>
     </div>
