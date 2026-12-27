@@ -45,7 +45,9 @@ const sonido = (palabra) =>
     .replace(/v/g, "b")
     .replace(/(^|[^c])h/g, "$1")
     .replace(/(.)\1+/g, "$1")
-    .replace(/(.{3,})s$/, "$1");
+    .replace(/(.{3,})s$/, "$1")
+    // barbecue, barbacoa, barbiquiu... = bbq
+    .replace(/^ba?r?b[aeiou]k.*$/, "bk");
 
 // Letras cambiadas, faltantes, sobrantes o en desorden
 const distancia = (a, b) => {
@@ -86,14 +88,16 @@ const palabrasDe = (nombre, esOpcion) => {
 };
 
 const tokenizar = (texto) =>
-  (limpiar(texto).match(/[a-z0-9]+|,/g) ?? []).flatMap((t) => {
-    const pegado = t.match(/^(\d{1,2})([a-z]{3,})$/); // "2carne"
+  (texto.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+|,/gu) ?? []).flatMap((t) => {
+    const pegado = t.match(/^(\d{1,2})(\p{L}{3,})$/u); // "2carne"
     const partes = pegado ? [pegado[1], pegado[2]] : [t];
-    return partes.map((palabra) => {
+    return partes.map((original) => {
+      const palabra = limpiar(original);
       const digitos = palabra.match(/^(\d{1,2})x?$|^x(\d{1,2})$/);
       const numero = digitos ? Number(digitos[1] ?? digitos[2]) : NUMEROS[palabra];
       return {
         palabra,
+        original, // con tildes y ñ, para el comentario
         numero: numero > 0 ? numero : undefined,
         despues: Boolean(digitos?.[2]), // "x2" se refiere a lo anterior
       };
@@ -112,7 +116,7 @@ const buscarNombre = (tokens, inicio, candidatos, esOpcion, ajuste = () => 0) =>
       let fin = inicio;
       for (let i = inicio; i < tokens.length; i++) {
         const { palabra, numero } = tokens[i];
-        if (palabra === "," || numero) break;
+        if (palabra === "," || palabra === "sin" || numero) break;
         if (i > inicio && CONECTORES.has(palabra)) continue;
         // Nombre escrito pegado: "cocacola"
         const pegado = i === inicio && palabras.length > 1 ? parecido(palabra, palabras.join("")) : 0;
@@ -155,6 +159,27 @@ const resolver = (calce, clave, elegidos) => {
   return elegido ? { item: elegido, dudoso: false } : { item: calce.item, dudoso: calce.opciones.length > 1 };
 };
 
+// Dónde termina lo que sigue a un "sin". Con las opciones del combo reconoce el nombre
+// completo ("sin queso costeño", "sin salsa roja"); si no, toma una palabra y sus "de".
+const finDeSin = (tokens, inicio, opciones = []) => {
+  const cortar = (i) => !tokens[i] || tokens[i].palabra === "," || tokens[i].palabra === "sin";
+  let i = inicio;
+  while (!cortar(i) && CONECTORES.has(tokens[i].palabra)) i++;
+  if (cortar(i)) return i;
+
+  const categoria = PISTAS[tokens[i].palabra];
+  if (categoria) {
+    let j = i + 1;
+    while (!cortar(j) && CONECTORES.has(tokens[j].palabra) && tokens[j].palabra !== "y") j++;
+    const deEsa = opciones.filter((p) => p.categoria_id === categoria);
+    return (!cortar(j) && buscarNombre(tokens, j, deEsa, true)?.fin) || i + 1;
+  }
+  let fin = buscarNombre(tokens, i, opciones, true)?.fin ?? i + 1;
+  while (["de", "del"].includes(tokens[fin]?.palabra) && !cortar(fin + 1)) fin += 2;
+  // "sin cebolla ni tomate"
+  return tokens[fin]?.palabra === "ni" ? finDeSin(tokens, fin + 1, opciones) : fin;
+};
+
 export const separarCombos = (texto) =>
   texto.split(/[\n+;]/).map((t) => t.trim()).filter(Boolean);
 
@@ -169,10 +194,6 @@ export const leerProducto = (linea, productos, elegidos = {}) => {
     .replace(/\b(?:para|pa|pra)\s+(?:lle[vb]ar|yevar)\b/gi, () => {
       llevar = true;
       return " , ";
-    })
-    .replace(/(^|[\s,])(sin\s+[^\s,]+)/gi, (_, antes, sin) => {
-      comentarios.push(sin.toLowerCase());
-      return `${antes} , `;
     });
 
   const tokens = tokenizar(texto);
@@ -182,6 +203,10 @@ export const leerProducto = (linea, productos, elegidos = {}) => {
 
   for (let i = 0; i < tokens.length; i++) {
     const { palabra, numero } = tokens[i];
+    if (palabra === "sin") {
+      i = finDeSin(tokens, i + 1) - 1;
+      continue;
+    }
     if (palabra === "," || numero || CONECTORES.has(palabra)) continue;
     const calce = buscarNombre(tokens, i, productos, false, ajuste);
     if (!calce) continue;
@@ -221,8 +246,11 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   const avisos = [];
   const desconocidas = [];
   const dudas = lectura.duda ? [lectura.duda] : [];
+  const quitar = []; // "sin pico de gallo"
   const deCategoria = (id) => escogidos.filter((p) => p.categoria_id === id);
 
+  const papasDisponibles = opciones.filter((p) => p.categoria_id === categoriaPapas);
+  const papasNoDisponibles = [];
   const necesitaPapas = detalle && principal.necesita_papas != false;
   const maxAlas = principal.cantidad_alas === 4 ? 1 : 2;
   let pista = null;
@@ -242,6 +270,16 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   const { resto } = lectura;
   for (let i = 0; i < resto.length; ) {
     const { palabra, numero, despues } = resto[i];
+    if (palabra === "sin") {
+      const fin = finDeSin(resto, i + 1, opciones);
+      const frase = resto.slice(i, fin).map((t) => t.original).join(" ");
+      if (fin > i + 1) quitar.push(frase);
+      else desconocidas.push(frase);
+      cantidad = null;
+      pideAdicion = false;
+      i = fin;
+      continue;
+    }
     if (numero) {
       const ultimo = escogidos[escogidos.length - 1];
       if (despues && ultimo) ultimo.cantidad = numero;
@@ -264,6 +302,7 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
       continue;
     }
     const calce = buscarNombre(resto, i, opciones, true, ajuste);
+    const esAdicion = pideAdicion;
     pideAdicion = false;
     if (!calce) {
       desconocidas.push(palabra);
@@ -273,6 +312,18 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
     }
     const clave = `${principal.id}:${calce.frase}`;
     const { item, dudoso } = resolver(calce, clave, elegidos);
+    // La papa pedida no está entre las del combo: se avisa, nunca se cobra como adición
+    if (
+      !esAdicion &&
+      papasDisponibles.length &&
+      item.categoria_id === categoriaAdiciones &&
+      /criolla|frances|mixta/.test(limpiar(item.nombre))
+    ) {
+      papasNoDisponibles.push(item.nombre);
+      cantidad = null;
+      i = calce.fin;
+      continue;
+    }
     if (dudoso) dudas.push({ clave, frase: calce.frase, opciones: calce.opciones });
     const repetido = escogidos.find((p) => p.id === item.id);
     if (repetido) repetido.cantidad += cantidad ?? 1;
@@ -285,7 +336,6 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   // Va una sola papa por combo: si escribieron varias, se pregunta cuál
   let papas = deCategoria(categoriaPapas).map((p) => ({ ...p, cantidad: 1 }));
   const salsasAlas = deCategoria(categoriaAlas);
-  const papasDisponibles = opciones.filter((p) => p.categoria_id === categoriaPapas);
   const faltanPapas = Boolean(necesitaPapas) && papas.length === 0;
 
   if (desconocidas.length) errores.push(`No entendí: ${desconocidas.join(", ")}`);
@@ -301,11 +351,17 @@ export const leerOpciones = (lectura, detalle, elegidos = {}) => {
   if (principal.cantidad_alas > 0 && detalle && !salsasAlas.length) {
     avisos.push('Sin salsa para las alas (escribe "alas bbq")');
   }
+  papasNoDisponibles.forEach((nombre) =>
+    avisos.push(
+      `${nombre} no está entre las papas de este combo. Si la quieres aparte, escribe "adición ${nombre}"`
+    )
+  );
   if (lectura.llevar && !detalle) avisos.push("Este producto no lleva empaque");
 
   return {
     ...lectura,
     producto: principal,
+    comentario: [...quitar, lectura.comentario].filter(Boolean).join(", "),
     detalles: {
       salsas: deCategoria(categoriaSalsas),
       salsasAlas,
