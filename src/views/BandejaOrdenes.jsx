@@ -76,6 +76,7 @@ export default function BandejaOrdenes() {
           pedido={pedido}
           turnoActual={turnoActual}
           agrupada={agrupadas.includes(pedido.id)}
+          cobrarAlImprimir
           onAgrupar={() => alternarGrupo(pedido.id)}
         />
       ))}

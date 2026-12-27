@@ -1,8 +1,14 @@
 import * as pdfFonts from "./vfs_fontes"; 
 import pdfMake from "pdfmake/build/pdfmake";
 import printjs from "print-js";
+import { toast } from "react-toastify";
 
 pdfMake.fonts = pdfFonts.default;
+
+// Los navegadores de celular no imprimen un PDF incrustado: ahí se sigue abriendo aparte
+const esMovil = () =>
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 const CreatePdf = async (props, output) => {
   return new Promise((resolve, reject) => {
@@ -77,12 +83,19 @@ const CreatePdf = async (props, output) => {
 
       //ENVIAR A IMPRESIÓN DIRECTA
       if (output === "print") {
-        const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition).open();
-        pdfMakeCreatePdf.getBase64((data) => {
+        const pdf = pdfMake.createPdf(docDefinition);
+        if (esMovil()) {
+          pdf.open();
+          resolve({ success: true, content: null, message: "Documento abierto." });
+          return;
+        }
+        // Se imprime desde la misma página, sin abrir otra ventana
+        pdf.getBase64((data) => {
           printjs({
             printable: data,
             type: "pdf",
             base64: true,
+            onError: () => toast.error("No se pudo imprimir el ticket"),
           });
           resolve({
             success: true,

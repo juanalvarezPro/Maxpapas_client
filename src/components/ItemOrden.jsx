@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
@@ -7,12 +8,20 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar }) => {
+const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, cobrarAlImprimir }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
     setTurnoState(valor);
     setTurno(pedido.id, valor);
+  };
+  const navigate = useNavigate();
+  const imprimir = () => {
+    Ticket({ ...pedido, turno });
+    if (cobrarAlImprimir) {
+      handleSetOrden(pedido);
+      navigate("/admin/calculadora-billetes");
+    }
   };
   const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
@@ -42,17 +51,13 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar }) => {
               value={turno}
               onChange={(e) => cambiarTurno(e.target.value.trim())}
               onKeyDown={(e) => {
-                if (e.key === "Enter") Ticket({ ...pedido, turno });
+                if (e.key === "Enter") imprimir();
               }}
               placeholder="Turno"
               title="Número de turno para imprimir en el ticket"
               className="h-10 w-24 rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
             />
-            <ButtonPrinter
-              onClick={() => {
-                Ticket({ ...pedido, turno });
-              }}
-            />
+            <ButtonPrinter onClick={imprimir} />
           </div>
           <div className="min-w-0">
             <p className="font-bold text-lg capitalize text-ink truncate">{cliente}</p>

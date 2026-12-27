@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import useAdmin from "../hooks/useAdmin";
 import { agruparPedidos, formatearDinero } from "../helpers";
 import { ButtonPrinter } from "./UI";
@@ -8,6 +9,7 @@ import Ticket from "../Printer/Ticket";
 // Suma las órdenes marcadas para cobrarlas o imprimirlas como una sola factura
 const BarraAgrupar = ({ pedidos, onQuitar }) => {
   const { handleSetOrden } = useAdmin();
+  const navigate = useNavigate();
   if (pedidos.length === 0) return null;
   const grupo = agruparPedidos(pedidos);
 
@@ -27,7 +29,13 @@ const BarraAgrupar = ({ pedidos, onQuitar }) => {
           <button type="button" onClick={onQuitar} className="px-2 py-2 text-sm font-semibold underline">
             Desagrupar
           </button>
-          <ButtonPrinter onClick={() => Ticket(grupo)} />
+          <ButtonPrinter
+            onClick={() => {
+              Ticket(grupo);
+              handleSetOrden(grupo);
+              navigate("/admin/calculadora-billetes");
+            }}
+          />
           <ButtonPayOrden onClick={() => handleSetOrden(grupo)} />
         </div>
       </div>
