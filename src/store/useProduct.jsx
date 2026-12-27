@@ -8,7 +8,10 @@ const useProduct = () => {
     try {
       const data = await api.fetch("productos");
       // console.log(data.data)
-      setListProductos(data.data);
+      // Si nada cambió se conserva la lista, para no redibujar
+      setListProductos((actual) =>
+        JSON.stringify(actual) === JSON.stringify(data.data) ? actual : data.data
+      );
     } catch (error) {
       console.error(error);
     }
@@ -28,22 +31,19 @@ const useProduct = () => {
   // Opciones para armar un combo: { producto, Empaque, options }
   const obtenerProductoDetalle = (id) => api.fetch(`detalle/${id}`);
 
-  const handleClickProductoAgotado = async (id) => {
-    try {
-      await api.put("productos", id);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const handleSetProducto = (producto) => {
     setProducto(producto);
   };
   useEffect(() => {
     obtenerProductos();
+    // Lo que se desactive deja de salir en las demás cajas sin recargar la página
+    const intervalo = setInterval(() => {
+      if (!document.hidden) obtenerProductos();
+    }, 30000);
+    return () => clearInterval(intervalo);
   }, []);
 
-  return {producto, listProductos, setProducto, handleClickProductoAgotado, handleSetProducto, obtenerProductoId, obtenerProductoDetalle};
+  return {producto, listProductos, setProducto, obtenerProductos, handleSetProducto, obtenerProductoId, obtenerProductoDetalle};
 };
 
 export default useProduct;
