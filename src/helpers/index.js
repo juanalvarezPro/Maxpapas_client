@@ -58,6 +58,24 @@ export const setTurno = (pedidoId, turno) => {
   localStorage.setItem(TURNOS_KEY, JSON.stringify(turnos));
 };
 
+// ---- Órdenes archivadas (sin base de datos: se guarda en memoria del navegador) ----
+// Solo se guardan los ids. En el servidor la orden sigue pendiente.
+const ARCHIVADOS_KEY = "MAXPAPAS_ARCHIVADOS";
+export const getArchivados = () => {
+  try {
+    const ids = JSON.parse(localStorage.getItem(ARCHIVADOS_KEY));
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+};
+export const setArchivado = (pedidoId, archivado) => {
+  const ids = getArchivados().filter((id) => id !== pedidoId);
+  if (archivado) ids.push(pedidoId);
+  localStorage.setItem(ARCHIVADOS_KEY, JSON.stringify(ids));
+  return ids;
+};
+
 // ---- Agrupar órdenes en una sola factura ----
 // Las órdenes no se modifican: solo se suman para cobrarlas e imprimirlas juntas.
 export const agruparPedidos = (pedidos) => {

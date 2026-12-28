@@ -11,9 +11,9 @@ export function SidebarItem({ icon, text, enlace }) {
         handleClickSideItem(text);
       }}
       className={`
-          relative flex flex-col items-center justify-center gap-1 flex-1 md:flex-none md:w-full
-          py-2 md:py-3 px-2 rounded-xl cursor-pointer
-          text-[11px] font-semibold
+          relative flex flex-col items-center justify-center gap-1 flex-1 min-w-0 md:flex-none md:w-full
+          py-2 md:py-3 px-0 md:px-2 rounded-xl cursor-pointer
+          text-[10px] min-[400px]:text-[11px] font-semibold
           transition-colors group
           ${
             active === text
