@@ -13,7 +13,7 @@ const ButtonLogout = () => {
       />
       <div
         className={`
-          absolute left-full rounded-lg px-2.5 py-1 ml-4 whitespace-nowrap z-50
+          hidden md:block absolute left-full rounded-lg px-2.5 py-1 ml-4 whitespace-nowrap z-50
           bg-ink font-semibold text-white text-sm shadow-lift
           invisible opacity-0 transform -translate-x-3 transition-all
           group-hover:visible group-hover:opacity-100 group-hover:translate-x-0

@@ -41,7 +41,11 @@ const router = createHashRouter([
         children: [
             {
                 index: true,
-                element: <BandejaOrdenes/>
+                element: <BandejaOrdenes key="pendientes"/>
+            },
+            {
+                path: '/admin/archivados',
+                element: <BandejaOrdenes key="archivados" archivados/>
             },
             {
                 path: '/admin/pedidos-en-proceso',

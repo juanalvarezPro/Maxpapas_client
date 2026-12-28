@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
 import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
@@ -7,7 +8,7 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar }) => {
+const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArchivar }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
@@ -72,6 +73,17 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar }) => {
             </span>
           )}
           <p className="font-display text-xl font-semibold text-ink whitespace-nowrap">{formatearDinero(total)}</p>
+          {onArchivar && (
+            <button
+              type="button"
+              onClick={onArchivar}
+              title={archivada ? "Devolver a pendientes" : "Archivar (sin pagar)"}
+              aria-label={`${archivada ? "Devolver a pendientes" : "Archivar"} la orden #${id}`}
+              className="icon-btn h-10 w-10 shrink-0 bg-cream text-ink ring-1 ring-line hover:ring-primary"
+            >
+              {archivada ? <FaBoxOpen size={18} /> : <FaBoxArchive size={16} />}
+            </button>
+          )}
           <ButtonPayOrden onClick={()=>{handleSetOrden(pedido)}}/>
         </div>
       </summary>
