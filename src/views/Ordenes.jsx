@@ -3,6 +3,7 @@ import useSWR from "swr";
 import clienteAxios from "../config/axios";
 import DataTable from "react-data-table-component";
 import { ButtonPrinter } from "../components/UI";
+import TotalProtegido from "../components/TotalProtegido";
 import Ticket from "../Printer/Ticket";
 import { formatearDinero } from "../helpers";
 import DatePicker from "react-datepicker";
@@ -96,6 +97,7 @@ export const Ordenes = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [totalVisible, setTotalVisible] = useState(false);
   const [url, setUrl] = useState(`/api/pedidos?page=${currentPage}`);
   const fetcher = (url) =>
     clienteAxios(url, {
@@ -156,7 +158,11 @@ export const Ordenes = () => {
       <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-5">Pedidos</h1>
        <div className="rounded-3xl bg-ink text-white p-5 sm:p-6 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-white/60">Total pedidos</h2>
-        <p className="font-display text-3xl sm:text-4xl font-semibold text-primary">{formatearDinero(data.data.total)}</p>
+        <TotalProtegido
+          total={data.data.total}
+          visible={totalVisible}
+          onCambiarVisible={setTotalVisible}
+        />
       </div>
       <div>
         <div className="card p-4 mb-5 grid grid-cols-2 sm:flex sm:items-end gap-3">
