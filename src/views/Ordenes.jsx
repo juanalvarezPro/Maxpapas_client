@@ -3,9 +3,10 @@ import useSWR from "swr";
 import clienteAxios from "../config/axios";
 import DataTable from "react-data-table-component";
 import { ButtonPrinter } from "../components/UI";
+import SearchBar from "../components/SearchBar";
 import TotalProtegido from "../components/TotalProtegido";
 import Ticket from "../Printer/Ticket";
-import { formatearDinero } from "../helpers";
+import { coincideBusqueda, formatearDinero, getFechaPedido, getTurno } from "../helpers";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -13,6 +14,10 @@ const columns = [
   {
     name: "id",
     selector: (row) => row.id,
+  },
+  {
+    name: "Turno",
+    selector: (row) => getTurno(row.id) || "—",
   },
   {
     name: "Nombre",
@@ -25,16 +30,18 @@ const columns = [
   {
     name: "Fecha y Hora",
     selector: (row) => {
-      const date = new Date(row.updated_at);
-      return date.toLocaleDateString("es-ES", {
+      const date = getFechaPedido(row);
+      if (!date) return "—";
+      return date.toLocaleString("es-CO", {
         year: "numeric",
-        month: "long",
+        month: "numeric",
         day: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
-        second: "2-digit",
+        hour12: true,
       });
     },
+    minWidth: "220px",
   },
   {
     name: "Imprimir",
@@ -97,6 +104,7 @@ export const Ordenes = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [busqueda, setBusqueda] = useState("");
   const [totalVisible, setTotalVisible] = useState(false);
   const [url, setUrl] = useState(`/api/pedidos?page=${currentPage}`);
   const fetcher = (url) =>
@@ -194,10 +202,20 @@ export const Ordenes = () => {
         </div>
       </div>
 
+      <div className="mb-5">
+        <SearchBar
+          value={busqueda}
+          changeInput={(e) => setBusqueda(e.target.value)}
+          onClear={() => setBusqueda("")}
+          placeholder="Buscar turno o cliente en esta página..."
+        />
+      </div>
+
       <div className="card overflow-hidden p-2">
       <DataTable
         columns={columns}
-        data={data.data.data.data}
+        data={data.data.data.data.filter((pedido) => coincideBusqueda(pedido, busqueda))}
+        noDataComponent={<p className="p-6 font-semibold text-ink-muted">No hay pedidos para mostrar en esta página</p>}
         pagination={false}
         customStyles={customStyles}
         highlightOnHover
