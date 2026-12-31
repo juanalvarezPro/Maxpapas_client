@@ -2,7 +2,7 @@ import React from "react";
 import { FaSearch } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
-const SearchBar = ({ value, changeInput, onClear }) => {
+const SearchBar = ({ value, changeInput, onClear, placeholder = "Buscar papas, alitas, bebidas..." }) => {
   return (
     <div className="flex items-center rounded-2xl bg-white ring-1 ring-line px-4 h-12 gap-3 shadow-card transition focus-within:ring-2 focus-within:ring-primary">
       <FaSearch className="searchBar-icon text-base text-primary-600 shrink-0" />
@@ -12,7 +12,7 @@ const SearchBar = ({ value, changeInput, onClear }) => {
         type="search"
         inputMode="search"
         enterKeyHint="search"
-        placeholder="Buscar papas, alitas, bebidas..."
+        placeholder={placeholder}
         value={value}
         onChange={changeInput}
       />

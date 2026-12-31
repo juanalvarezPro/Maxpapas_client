@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
-import { formatearDinero, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
+import { formatearDinero, formatearHoraPedido, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -17,6 +17,7 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
   };
   const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
+  const hora = formatearHoraPedido(pedido);
   const { cliente, id, total, productos, metodo_pago } = pedido;
   return (
     <details className={`group card w-full mb-3 overflow-hidden animate-fade-up ${agrupada ? "ring-2 ring-primary" : ""}`}>
@@ -58,6 +59,7 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
           <div className="min-w-0">
             <p className="font-bold text-lg capitalize text-ink truncate">{cliente}</p>
             <p className="text-xs text-ink-muted">
+              {hora && <span className="font-bold text-ink">🕒 {hora} · </span>}
               Orden #{id} · {productos.length} {productos.length === 1 ? "producto" : "productos"}
               <span className="ml-1 inline-block transition group-open:rotate-180">▾</span>
             </p>

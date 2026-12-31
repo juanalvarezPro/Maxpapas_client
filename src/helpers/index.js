@@ -58,6 +58,31 @@ export const setTurno = (pedidoId, turno) => {
   localStorage.setItem(TURNOS_KEY, JSON.stringify(turnos));
 };
 
+// Busca por turno ("5" encuentra "05" y "04-05-06") o, si se escriben letras, por nombre del cliente.
+export const coincideBusqueda = (pedido, busqueda) => {
+  const texto = busqueda.trim().toLowerCase();
+  if (!texto) return true;
+  if (/^[\d\s,-]+$/.test(texto)) {
+    const turnos = parsearTurnos(getTurno(pedido.id));
+    return parsearTurnos(texto).every((t) => turnos.includes(t));
+  }
+  return String(pedido.cliente ?? "").toLowerCase().includes(texto);
+};
+
+// ---- Hora en que se hizo el pedido ----
+export const getFechaPedido = (pedido) => {
+  const fecha = new Date(pedido.created_at ?? pedido.updated_at ?? NaN);
+  return isNaN(fecha) ? null : fecha;
+};
+// Hoy: "7:45 p. m.". Otro día: "30 dic, 7:45 p. m."
+export const formatearHoraPedido = (pedido) => {
+  const fecha = getFechaPedido(pedido);
+  if (!fecha) return "";
+  const hora = fecha.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true });
+  if (fecha.toDateString() === new Date().toDateString()) return hora;
+  return `${fecha.toLocaleDateString("es-CO", { day: "numeric", month: "short" })}, ${hora}`;
+};
+
 // ---- Órdenes archivadas (sin base de datos: se guarda en memoria del navegador) ----
 // Solo se guardan los ids. En el servidor la orden sigue pendiente.
 const ARCHIVADOS_KEY = "MAXPAPAS_ARCHIVADOS";

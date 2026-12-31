@@ -1,5 +1,5 @@
 
-import { formatearDinero, getTurno } from "../helpers";
+import { formatearDinero, getFechaPedido, getTurno } from "../helpers";
 import CreatePdf from "./CreatePdf";
 import formatProductos from "./formatProductos";
 
@@ -74,7 +74,7 @@ const Ticket = async (pedido, output = "print") => {
           [
             { text: "Fecha:", style: "tHeaderLabel", alignment: "left", colSpan: 1 },
             {
-              text: new Date().toLocaleString(),
+              text: (getFechaPedido(pedido) ?? new Date()).toLocaleString(),
               style: "tHeaderValue",
               colSpan: 1,
               alignment: "left",
