@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import useSWR from 'swr'
+import { useNavigate } from 'react-router-dom'
+import useQuisco from '../hooks/useQuiosco'
 import { toast } from 'react-toastify'
 import clienteAxios from '../config/axios'
 import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
 import SearchBar from '../components/SearchBar';
 import BarraAgrupar from '../components/BarraAgrupar';
-import { MINUTOS_POR_PEDIDO, coincideBusqueda, getArchivados, setArchivado, siguienteTurno } from '../helpers';
+import { MINUTOS_POR_PEDIDO, coincideBusqueda, getArchivados, getReemplazados, setArchivado, siguienteTurno } from '../helpers';
 
 // Con `archivados` muestra solo las órdenes archivadas; sin él, las demás pendientes.
 export default function BandejaOrdenes({ archivados = false }) {
@@ -15,6 +17,14 @@ export default function BandejaOrdenes({ archivados = false }) {
   const cambiarTurnoActual = (valor) => {
     setTurnoActual(valor);
     localStorage.setItem("MAXPAPAS_TURNO_ACTUAL", valor);
+  };
+  const navigate = useNavigate();
+  const { pedido: carrito, editarOrden } = useQuisco();
+  const [idsReemplazados] = useState(getReemplazados);
+  const editar = (pedido) => {
+    if (carrito.length > 0 && !window.confirm("Hay un pedido sin confirmar en la caja y se va a borrar. ¿Editar esta orden de todos modos?")) return;
+    editarOrden(pedido);
+    navigate("/");
   };
   const [busqueda, setBusqueda] = useState("");
   const [agrupadas, setAgrupadas] = useState([]);
@@ -98,6 +108,8 @@ export default function BandejaOrdenes({ archivados = false }) {
           pedido={pedido}
           turnoActual={archivados ? undefined : turnoActual}
           archivada={archivados}
+          reemplazada={idsReemplazados.includes(pedido.id)}
+          onEditar={archivados ? undefined : () => editar(pedido)}
           onArchivar={() => alternarArchivado(pedido.id)}
           agrupada={agrupadas.includes(pedido.id)}
           onAgrupar={() => alternarGrupo(pedido.id)}

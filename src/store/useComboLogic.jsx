@@ -49,7 +49,8 @@ const useComboLogic = (comboState) => {
     const sumaCantidadSalsas = ReduceCantidad(salsas);
     setCantidadSalsa(sumaCantidadSalsas);
     let totalSalsa = 0;
-    const maxSalsas = combo[0]?.cantidad_salsas
+    // Del combo recién cargado: el estado `combo` todavía tiene el anterior
+    const maxSalsas = previewCombo.find((item) => item.comboPrincipal === true)?.cantidad_salsas
 
     if (sumaCantidadSalsas > maxSalsas) {
       const salsaExtra = sumaCantidadSalsas - maxSalsas;

@@ -101,6 +101,21 @@ export const setArchivado = (pedidoId, archivado) => {
   return ids;
 };
 
+// Órdenes que se corrigieron con "Editar": se cobra la nueva, no esta.
+const REEMPLAZADOS_KEY = "MAXPAPAS_REEMPLAZADOS";
+export const getReemplazados = () => {
+  try {
+    const ids = JSON.parse(localStorage.getItem(REEMPLAZADOS_KEY));
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+};
+export const marcarReemplazado = (pedidoId) => {
+  localStorage.setItem(REEMPLAZADOS_KEY, JSON.stringify([...new Set([...getReemplazados(), pedidoId])]));
+  setArchivado(pedidoId, true);
+};
+
 // ---- Agrupar órdenes en una sola factura ----
 // Las órdenes no se modifican: solo se suman para cobrarlas e imprimirlas juntas.
 export const agruparPedidos = (pedidos) => {

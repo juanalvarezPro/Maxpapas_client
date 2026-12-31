@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
+import { FaBoxArchive, FaBoxOpen, FaPen } from "react-icons/fa6";
 import { formatearDinero, formatearHoraPedido, formatearMinutos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
@@ -8,7 +8,7 @@ import useAdmin from "../hooks/useAdmin";
 import { ProductoOrden } from "./ProductoOrden";
 import ButtonPayOrden from "./UI/ButtonPayOrden";
 
-const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArchivar }) => {
+const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArchivar, onEditar, reemplazada }) => {
   const {handleSetOrden} = useAdmin();
   const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
   const cambiarTurno = (valor) => {
@@ -58,6 +58,9 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
           </div>
           <div className="min-w-0">
             <p className="font-bold text-lg capitalize text-ink truncate">{cliente}</p>
+            {reemplazada && (
+              <span className="tag bg-danger/10 text-danger text-xs px-2 py-0.5">Corregida en otra orden: no cobrar</span>
+            )}
             <p className="text-xs text-ink-muted">
               {hora && <span className="font-bold text-ink">🕒 {hora} · </span>}
               Orden #{id} · {productos.length} {productos.length === 1 ? "producto" : "productos"}
@@ -75,6 +78,17 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
             </span>
           )}
           <p className="font-display text-xl font-semibold text-ink whitespace-nowrap">{formatearDinero(total)}</p>
+          {onEditar && (
+            <button
+              type="button"
+              onClick={onEditar}
+              title="Editar el pedido"
+              aria-label={`Editar la orden #${id}`}
+              className="icon-btn h-10 w-10 shrink-0 bg-cream text-ink ring-1 ring-line hover:ring-primary"
+            >
+              <FaPen size={15} />
+            </button>
+          )}
           {onArchivar && (
             <button
               type="button"

@@ -1,20 +1,24 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Resumen from "../components/Resumen";
 import { useAuth } from "../hooks/useAuth";
 import useQuisco from "../hooks/useQuiosco";
 import { formatearDinero } from "../helpers";
 
 const AsidePedido = () => {
-  const { pedido, handleSubmitNuevaOrden, total } = useQuisco();
+  const { pedido, handleSubmitNuevaOrden, total, ordenEditada, cancelarEdicion } = useQuisco();
+  const navigate = useNavigate();
   const [pedidoEnviado, setPedidoEnviado] = useState(false);
 
   const comprobarPedido = () => pedido.length === 0;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     if (!pedidoEnviado) {
       e.preventDefault();
       setPedidoEnviado(true);
-      handleSubmitNuevaOrden();
+      const guardado = await handleSubmitNuevaOrden();
+      if (!guardado) setPedidoEnviado(false);
+      else if (ordenEditada) navigate("/admin");
     }
   };
   if (comprobarPedido() && pedidoEnviado) {
@@ -45,6 +49,23 @@ const AsidePedido = () => {
           </span>
         )}
       </div>
+
+      {ordenEditada && (
+        <div className="shrink-0 flex items-center justify-between gap-3 bg-primary-50 border-b border-line px-4 lg:px-5 py-2.5 text-sm">
+          <p className="font-bold text-ink">Editando la orden #{ordenEditada.id}</p>
+          <button
+            type="button"
+            disabled={pedidoEnviado}
+            onClick={() => {
+              cancelarEdicion();
+              navigate("/admin");
+            }}
+            className="font-semibold text-ink-soft underline"
+          >
+            Cancelar
+          </button>
+        </div>
+      )}
 
       <section className="flex-1 overflow-y-auto scrollbar p-4">
         {pedido.length === 0 ? (
@@ -78,7 +99,7 @@ const AsidePedido = () => {
               className={`${
                 comprobarPedido() || pedidoEnviado ? "btn-muted" : "btn-dark"
               } w-full py-4 text-base uppercase tracking-wide`}
-              value={pedidoEnviado ? "Pedido enviado" : "Confirmar pedido"}
+              value={pedidoEnviado ? "Pedido enviado" : ordenEditada ? "Guardar cambios" : "Confirmar pedido"}
               disabled={comprobarPedido() || pedidoEnviado}
             />
           </div>
