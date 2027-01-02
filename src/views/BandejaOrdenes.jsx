@@ -42,7 +42,7 @@ export default function BandejaOrdenes({ archivados = false }) {
         <span className="tag bg-primary text-ink text-sm px-3 py-1">{pedidos.length}</span>
       </header>
       <Turnero pedidos={[...pendientes, ...ordenesArchivadas]} turnoActual={turnoActual} onCambiar={cambiarTurnoActual} />
-      <p className="mb-5 text-sm text-ink-muted">
+      <p className="mb-3 text-xs text-ink-muted">
         Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
         {" "}Marca varias órdenes para sumarlas en una sola factura.
       </p>
