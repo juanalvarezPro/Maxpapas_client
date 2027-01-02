@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
-import { IMPRESOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido } from "../helpers";
+import { IMPRESOS_KEY, TURNOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido, yaPaso } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -15,6 +15,7 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
   const cambiarTurno = (valor) => {
     setTurnoState(valor);
     setTurno(pedido.id, valor);
+    mutate(TURNOS_KEY);
   };
   const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
@@ -76,9 +77,9 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
           {minutosEspera != null && (
             <span
               className="tag bg-primary/20 text-ink text-sm px-3 py-1 whitespace-nowrap"
-              title={`${faltan} turnos × ${MINUTOS_POR_PEDIDO} min`}
+              title={yaPaso(faltan) ? "El turno actual ya pasó el de esta orden" : `${faltan} turnos × ${MINUTOS_POR_PEDIDO} min`}
             >
-              ⏱ {formatearMinutos(minutosEspera)}
+              ⏱ {yaPaso(faltan) ? "Ya pasó" : formatearMinutos(minutosEspera)}
             </span>
           )}
           <p className="font-display text-xl font-semibold text-ink whitespace-nowrap">{formatearDinero(total)}</p>
