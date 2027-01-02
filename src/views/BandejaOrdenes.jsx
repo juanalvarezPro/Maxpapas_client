@@ -6,7 +6,7 @@ import ItemOrden from '../components/ItemOrden';
 import SearchBar from '../components/SearchBar';
 import BarraAgrupar from '../components/BarraAgrupar';
 import Turnero from '../components/Turnero';
-import { MINUTOS_POR_PEDIDO, coincideBusqueda } from '../helpers';
+import { COMBOS_POR_TURNO, MINUTOS_POR_PEDIDO, coincideBusqueda } from '../helpers';
 
 // Con `archivados` muestra solo las órdenes archivadas; sin él, las demás pendientes.
 export default function BandejaOrdenes({ archivados = false }) {
@@ -43,7 +43,7 @@ export default function BandejaOrdenes({ archivados = false }) {
       </header>
       <Turnero pedidos={[...pendientes, ...ordenesArchivadas]} turnoActual={turnoActual} onCambiar={cambiarTurnoActual} />
       <p className="mb-3 text-xs text-ink-muted">
-        Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
+        Cada orden nueva recibe su turno al entrar: uno por cada {COMBOS_POR_TURNO} combos. Puedes cambiarlo a mano (pedido grande: 99-00-01). Espera: {MINUTOS_POR_PEDIDO} min por turno.
         {" "}Marca varias órdenes para sumarlas en una sola factura.
       </p>
       <div className="mb-5">
