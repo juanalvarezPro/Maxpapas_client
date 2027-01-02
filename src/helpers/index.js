@@ -222,9 +222,17 @@ export const turnosDelPedido = (pedido) => {
   return Math.max(1, Math.floor(combos / COMBOS_POR_TURNO));
 };
 
+// Se activa con un botón del turnero y se recuerda en este navegador. Empieza apagado.
+export const AUTOMATICO_KEY = "MAXPAPAS_TURNERO_AUTOMATICO";
+export const getAutomatico = () => localStorage.getItem(AUTOMATICO_KEY) === "1";
+export const setAutomatico = (activo) => {
+  localStorage.setItem(AUTOMATICO_KEY, activo ? "1" : "0");
+  return activo;
+};
+
 // Asigna los tickets siguientes a las órdenes nuevas, en orden de llegada.
 // Recuerda la última orden revisada: si alguien borra un turno a mano, no se lo vuelve a poner,
-// y las que ya estaban la primera vez quedan como estaban. Devuelve si asignó alguno.
+// y las que entraron con el automático apagado quedan como estaban. Devuelve si asignó alguno.
 const ULTIMA_REVISADA_KEY = "MAXPAPAS_ULTIMA_ORDEN_CON_TURNO";
 export const asignarTurnos = (pedidos) => {
   const guardada = localStorage.getItem(ULTIMA_REVISADA_KEY);
@@ -232,7 +240,7 @@ export const asignarTurnos = (pedidos) => {
   const mayor = Math.max(ultima, ...pedidos.map(({ id }) => id));
   if (guardada !== null && mayor === ultima) return false;
   localStorage.setItem(ULTIMA_REVISADA_KEY, mayor);
-  if (guardada === null) return false;
+  if (guardada === null || !getAutomatico()) return false;
 
   const nuevas = pedidos.filter(({ id }) => id > ultima && !getTurno(id)).sort((a, b) => a.id - b.id);
   let ticket = parseInt(getTicket(), 10);

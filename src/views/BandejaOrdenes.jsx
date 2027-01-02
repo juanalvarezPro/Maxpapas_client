@@ -43,7 +43,7 @@ export default function BandejaOrdenes({ archivados = false }) {
       </header>
       <Turnero pedidos={[...pendientes, ...ordenesArchivadas]} turnoActual={turnoActual} onCambiar={cambiarTurnoActual} />
       <p className="mb-3 text-xs text-ink-muted">
-        Cada orden nueva recibe su turno al entrar: uno por cada {COMBOS_POR_TURNO} combos. Puedes cambiarlo a mano (pedido grande: 99-00-01). Espera: {MINUTOS_POR_PEDIDO} min por turno.
+        Escribe el turno de cada orden (pedido grande: 99-00-01) o activa "Automático" para que entren con turno: uno por cada {COMBOS_POR_TURNO} combos. Espera: {MINUTOS_POR_PEDIDO} min por turno.
         {" "}Marca varias órdenes para sumarlas en una sola factura.
       </p>
       <div className="mb-5">
