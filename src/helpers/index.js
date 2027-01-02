@@ -1,3 +1,5 @@
+import { categoriaAdiciones, categoriaBebidas } from "../utils/global.js";
+
 export const formatearDinero = (cantidad) => {
   if (cantidad == 0 || cantidad== NaN) {
     return "$ 0.000";
@@ -207,6 +209,51 @@ export const ticketTrasEntregar = (ticket, textoTurnos) => {
   const actual = parseInt(ticket, 10);
   if (!isNaN(actual) && yaPaso(turnosFaltantes(actual, entregado))) return ticket;
   return siguienteTurno(entregado);
+};
+
+// ---- Turnos automáticos ----
+// Un turno por cada 2 combos, mínimo uno: 1–3 combos → 1, 4–5 → 2, 6–7 → 3.
+// Las bebidas y adiciones sueltas no cuentan como combo.
+export const COMBOS_POR_TURNO = 2;
+export const turnosDelPedido = (pedido) => {
+  const combos = pedido.productos
+    .filter(({ categoria_id }) => categoria_id !== categoriaBebidas && categoria_id !== categoriaAdiciones)
+    .reduce((suma, { pivot }) => suma + Number(pivot?.cantidad ?? 1), 0);
+  return Math.max(1, Math.floor(combos / COMBOS_POR_TURNO));
+};
+
+// Se activa con un botón del turnero y se recuerda en este navegador. Empieza apagado.
+export const AUTOMATICO_KEY = "MAXPAPAS_TURNERO_AUTOMATICO";
+export const getAutomatico = () => localStorage.getItem(AUTOMATICO_KEY) === "1";
+export const setAutomatico = (activo) => {
+  localStorage.setItem(AUTOMATICO_KEY, activo ? "1" : "0");
+  return activo;
+};
+
+// Asigna los tickets siguientes a las órdenes nuevas, en orden de llegada.
+// Recuerda la última orden revisada: si alguien borra un turno a mano, no se lo vuelve a poner,
+// y las que entraron con el automático apagado quedan como estaban. Devuelve si asignó alguno.
+const ULTIMA_REVISADA_KEY = "MAXPAPAS_ULTIMA_ORDEN_CON_TURNO";
+export const asignarTurnos = (pedidos) => {
+  const guardada = localStorage.getItem(ULTIMA_REVISADA_KEY);
+  const ultima = Number(guardada ?? 0);
+  const mayor = Math.max(ultima, ...pedidos.map(({ id }) => id));
+  if (guardada !== null && mayor === ultima) return false;
+  localStorage.setItem(ULTIMA_REVISADA_KEY, mayor);
+  if (guardada === null || !getAutomatico()) return false;
+
+  const nuevas = pedidos.filter(({ id }) => id > ultima && !getTurno(id)).sort((a, b) => a.id - b.id);
+  let ticket = parseInt(getTicket(), 10);
+  if (isNaN(ticket) || nuevas.length === 0) return false;
+  nuevas.forEach((pedido) => {
+    const turnos = Array.from({ length: turnosDelPedido(pedido) }, (_, i) =>
+      String((ticket + i) % TURNOS_EN_TURNERO).padStart(2, "0")
+    );
+    setTurno(pedido.id, turnos.join("-"));
+    ticket = (ticket + turnos.length) % TURNOS_EN_TURNERO;
+  });
+  setTicket(String(ticket).padStart(2, "0"));
+  return true;
 };
 
 export const formatearMinutos = (minutos) => {

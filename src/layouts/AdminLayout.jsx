@@ -1,7 +1,9 @@
 import { Outlet } from "react-router-dom";
+import useAsignarTurnos from "../hooks/useAsignarTurnos";
 import { AdminSidebar } from "../components/Admin/AdminSidebar";
 
 export default function AdminLayout() {
+  useAsignarTurnos();
   return (
     <div className="flex flex-col-reverse md:flex-row h-screen h-[100dvh] bg-cream">
       <AdminSidebar />

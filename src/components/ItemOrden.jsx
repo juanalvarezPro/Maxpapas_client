@@ -1,7 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import useSWR, { mutate } from "swr";
 import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
-import { IMPRESOS_KEY, TICKET_KEY, TURNOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTicket, getTurno, setTicket, setTurno, ticketTrasEntregar, MINUTOS_POR_PEDIDO, turnosFaltantesPedido, yaPaso } from "../helpers";
+import { IMPRESOS_KEY, TICKET_KEY, TURNOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTicket, getTurnos, setTicket, setTurno, ticketTrasEntregar, MINUTOS_POR_PEDIDO, turnosFaltantesPedido, yaPaso } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -11,18 +11,19 @@ import ButtonPayOrden from "./UI/ButtonPayOrden";
 
 const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArchivar }) => {
   const {handleSetOrden} = useAdmin();
-  const [turno, setTurnoState] = useState(() => getTurno(pedido.id));
+  const { data: turnos = getTurnos() } = useSWR(TURNOS_KEY, getTurnos);
+  const turno = turnos[pedido.id] ?? "";
+  // Mientras se escribe, el ticket se calcula desde el que había al empezar: así un número
+  // a medias ("9" antes de "98") o corregido no deja el ticket siguiente adelantado.
+  const ticketBase = useRef({});
   const cambiarTurno = (valor) => {
-    setTurnoState(valor);
     setTurno(pedido.id, valor);
-    mutate(TURNOS_KEY);
-  };
-  // Al terminar de escribir (no en cada tecla) avanza el ticket del dispensador.
-  const turnoConfirmado = useRef(turno);
-  const confirmarTurno = () => {
-    if (turno === turnoConfirmado.current) return;
-    turnoConfirmado.current = turno;
-    mutate(TICKET_KEY, setTicket(ticketTrasEntregar(getTicket(), turno)), { revalidate: false });
+    mutate(TURNOS_KEY, getTurnos(), { revalidate: false });
+    const ticket = getTicket();
+    if (ticketBase.current.escrito !== ticket) ticketBase.current.base = ticket;
+    const siguiente = ticketTrasEntregar(ticketBase.current.base, valor);
+    ticketBase.current.escrito = siguiente;
+    mutate(TICKET_KEY, setTicket(siguiente), { revalidate: false });
   };
   const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
@@ -54,15 +55,14 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
               type="text"
               value={turno}
               onChange={(e) => cambiarTurno(e.target.value.trim())}
-              onBlur={confirmarTurno}
+              onFocus={() => { ticketBase.current = {}; }}
               onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                confirmarTurno();
-                Ticket({ ...pedido, turno });
+                if (e.key === "Enter") Ticket({ ...pedido, turno });
               }}
               placeholder="Turno"
+              style={{ width: `max(6rem, ${turno.length + 3}ch)` }}
               title="Número de turno para imprimir en el ticket"
-              className="h-10 w-24 rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
+              className="h-10 max-w-[45vw] rounded-xl border border-line bg-cream px-2 text-center font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/20"
             />
             <ButtonPrinter
               impreso={Boolean(impreso)}

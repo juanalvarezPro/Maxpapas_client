@@ -1,6 +1,6 @@
 import useSWR from "swr";
 import NumeroLed from "./NumeroLed";
-import { MINUTOS_POR_PEDIDO, TICKET_KEY, TURNOS_KEY, colaDeTurnos, formatearMinutos, getTicket, getTurnos, setTicket, siguienteTurno, turnosFaltantes } from "../helpers";
+import { AUTOMATICO_KEY, MINUTOS_POR_PEDIDO, TICKET_KEY, TURNOS_KEY, colaDeTurnos, formatearMinutos, getAutomatico, getTicket, getTurnos, setAutomatico, setTicket, siguienteTurno, turnosFaltantes } from "../helpers";
 
 const MAX_EN_COLA = 12;
 
@@ -29,6 +29,7 @@ export default function Turnero({ pedidos, turnoActual, onCambiar }) {
   const cola = colaDeTurnos(pedidos, turnos, turnoActual);
   const { data: ticket = getTicket(), mutate } = useSWR(TICKET_KEY, getTicket);
   const cambiarTicket = (valor) => mutate(setTicket(valor), { revalidate: false });
+  const { data: automatico = getAutomatico(), mutate: mutateAutomatico } = useSWR(AUTOMATICO_KEY, getAutomatico);
   const hayTicket = !isNaN(parseInt(ticket, 10));
   const faltanTicket = hayTurno && hayTicket ? turnosFaltantes(parseInt(turnoActual, 10), parseInt(ticket, 10)) : null;
   const espera = faltanTicket ? formatearMinutos(faltanTicket * MINUTOS_POR_PEDIDO) : "";
@@ -64,9 +65,25 @@ export default function Turnero({ pedidos, turnoActual, onCambiar }) {
             </button>
           </div>
           <CasillaNumero etiqueta="Ticket" titulo="Cambiar ticket siguiente (el que asoma en el dispensador)" valor={ticket} onCambiar={cambiarTicket} />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={automatico}
+            onClick={() => mutateAutomatico(setAutomatico(!automatico), { revalidate: false })}
+            title={automatico ? "Los pedidos nuevos reciben turno solos. Toca para apagarlo" : "Los turnos se escriben a mano. Toca para que se asignen solos"}
+            className="flex h-9 items-center gap-2 font-semibold text-white/80"
+          >
+            Automático
+            <span className={`flex h-6 w-11 items-center rounded-full p-0.5 transition ${automatico ? "bg-success" : "bg-white/20"}`}>
+              <span className={`h-5 w-5 rounded-full bg-white transition ${automatico ? "translate-x-5" : ""}`} />
+            </span>
+          </button>
         </div>
       </div>
 
+      {automatico && !hayTicket && (
+        <p className="mt-2 text-xs font-semibold text-primary">Escribe el número del dispensador en "Ticket" para que se asignen los turnos.</p>
+      )}
       {cola.length > 0 && (
         <ol aria-label="Tiempo de espera" className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3">
           {cola.slice(0, MAX_EN_COLA).map(({ id, turno, faltan }) => (
