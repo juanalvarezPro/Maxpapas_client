@@ -191,6 +191,24 @@ export const siguienteTurno = (actual) => {
   const siguiente = isNaN(n) ? 0 : (n + 1) % TURNOS_EN_TURNERO;
   return String(siguiente).padStart(2, "0");
 };
+
+// ---- Ticket siguiente: el número que asoma en el dispensador ----
+export const TICKET_KEY = "MAXPAPAS_TICKET_SIGUIENTE";
+export const getTicket = () => localStorage.getItem(TICKET_KEY) ?? "";
+export const setTicket = (ticket) => {
+  localStorage.setItem(TICKET_KEY, ticket);
+  return ticket;
+};
+// Al darle turno a una orden ese ticket ya se entregó: el siguiente es uno más.
+// Nunca retrocede, así que corregir el turno de una orden vieja no lo cambia.
+export const ticketTrasEntregar = (ticket, textoTurnos) => {
+  const entregado = parsearTurnos(textoTurnos).at(-1);
+  if (entregado == null) return ticket;
+  const actual = parseInt(ticket, 10);
+  if (!isNaN(actual) && yaPaso(turnosFaltantes(actual, entregado))) return ticket;
+  return siguienteTurno(entregado);
+};
+
 export const formatearMinutos = (minutos) => {
   if (minutos < 60) return `${minutos} min`;
   const h = Math.floor(minutos / 60);
