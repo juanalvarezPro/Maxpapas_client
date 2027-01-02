@@ -1,6 +1,5 @@
 import * as pdfFonts from "./vfs_fontes"; 
 import pdfMake from "pdfmake/build/pdfmake";
-import printjs from "print-js";
 
 pdfMake.fonts = pdfFonts.default;
 
@@ -77,18 +76,12 @@ const CreatePdf = async (props, output) => {
 
       //ENVIAR A IMPRESIÓN DIRECTA
       if (output === "print") {
-        const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition).open();
-        pdfMakeCreatePdf.getBase64((data) => {
-          printjs({
-            printable: data,
-            type: "pdf",
-            base64: true,
-          });
-          resolve({
-            success: true,
-            content: null,
-            message: "Documento enviado a impresión.",
-          });
+        // Abre el ticket en otra pestaña; lanza un error si el navegador la bloquea.
+        pdfMake.createPdf(docDefinition).open();
+        resolve({
+          success: true,
+          content: null,
+          message: "Documento enviado a impresión.",
         });
         return;
       }

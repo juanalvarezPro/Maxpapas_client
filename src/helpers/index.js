@@ -76,7 +76,9 @@ export const getFechaPedido = (pedido) => {
 };
 // Hoy: "7:45 p. m.". Otro día: "30 dic, 7:45 p. m."
 export const formatearHoraPedido = (pedido) => {
-  const fecha = getFechaPedido(pedido);
+  return formatearHora(getFechaPedido(pedido));
+};
+export const formatearHora = (fecha) => {
   if (!fecha) return "";
   const hora = fecha.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true });
   if (fecha.toDateString() === new Date().toDateString()) return hora;
@@ -99,6 +101,23 @@ export const setArchivado = (pedidoId, archivado) => {
   if (archivado) ids.push(pedidoId);
   localStorage.setItem(ARCHIVADOS_KEY, JSON.stringify(ids));
   return ids;
+};
+
+// ---- Órdenes impresas (sin base de datos: se guarda en memoria del navegador) ----
+// Guarda la hora de la última impresión de cada orden: { [id]: fecha ISO }.
+export const IMPRESOS_KEY = "MAXPAPAS_IMPRESOS";
+export const getImpresos = () => {
+  try {
+    return JSON.parse(localStorage.getItem(IMPRESOS_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+export const marcarImpresos = (ids, fecha) => {
+  const impresos = getImpresos();
+  ids.forEach((id) => { impresos[id] = fecha.toISOString(); });
+  localStorage.setItem(IMPRESOS_KEY, JSON.stringify(impresos));
+  return impresos;
 };
 
 // ---- Órdenes ocultas ----
