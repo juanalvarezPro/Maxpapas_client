@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import useSWR from 'swr'
 import { toast } from 'react-toastify'
-import clienteAxios from '../config/axios'
+import usePedidosRecibidos from '../hooks/usePedidosRecibidos'
 import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
 import SearchBar from '../components/SearchBar';
 import BarraAgrupar from '../components/BarraAgrupar';
-import { MINUTOS_POR_PEDIDO, coincideBusqueda, getArchivados, setArchivado, siguienteTurno } from '../helpers';
+import { MINUTOS_POR_PEDIDO, coincideBusqueda, siguienteTurno } from '../helpers';
 
 // Con `archivados` muestra solo las órdenes archivadas; sin él, las demás pendientes.
 export default function BandejaOrdenes({ archivados = false }) {
-  const receivedStatus = 1;
   const [turnoActual, setTurnoActual] = useState(() => localStorage.getItem("MAXPAPAS_TURNO_ACTUAL") || "");
   const cambiarTurnoActual = (valor) => {
     setTurnoActual(valor);
@@ -20,29 +18,17 @@ export default function BandejaOrdenes({ archivados = false }) {
   const [agrupadas, setAgrupadas] = useState([]);
   const alternarGrupo = (id) =>
     setAgrupadas((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
-  const [idsArchivados, setIdsArchivados] = useState(getArchivados);
+  const { pendientes, archivados: ordenesArchivadas, archivar, error, isLoading } = usePedidosRecibidos(1000);
   const alternarArchivado = (id) => {
-    setIdsArchivados(setArchivado(id, !archivados));
+    archivar(id, !archivados);
     setAgrupadas((ids) => ids.filter((i) => i !== id));
     toast.success(archivados ? `Orden #${id} devuelta a pendientes` : `Orden #${id} archivada`);
   };
-  const token = localStorage.getItem("AUTH_TOKEN");
-  const fetcher = () =>
-    clienteAxios(`/api/pedidos/estado/${receivedStatus}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-  const { data, error, isLoading } = useSWR(
-    `/api/pedidos/estado/${receivedStatus}`,
-    fetcher,
-    { refreshInterval: 1000 }
-  );
 
   if (isLoading) return <Loading />;
   if (error) return <p className="card p-6 text-center font-semibold text-danger">Error al cargar datos</p>;
 
-  const pedidos = data.data.data.filter((pedido) => idsArchivados.includes(pedido.id) === archivados);
+  const pedidos = archivados ? ordenesArchivadas : pendientes;
   const visibles = pedidos.filter((pedido) => coincideBusqueda(pedido, busqueda));
   const inputTurno = "h-9 w-16 rounded-lg border border-line bg-cream px-2 text-center text-sm font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20";
 
