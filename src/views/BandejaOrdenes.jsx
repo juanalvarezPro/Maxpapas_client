@@ -5,7 +5,8 @@ import Loading from "../components/Loading";
 import ItemOrden from '../components/ItemOrden';
 import SearchBar from '../components/SearchBar';
 import BarraAgrupar from '../components/BarraAgrupar';
-import { MINUTOS_POR_PEDIDO, coincideBusqueda, siguienteTurno } from '../helpers';
+import Turnero from '../components/Turnero';
+import { MINUTOS_POR_PEDIDO, coincideBusqueda } from '../helpers';
 
 // Con `archivados` muestra solo las órdenes archivadas; sin él, las demás pendientes.
 export default function BandejaOrdenes({ archivados = false }) {
@@ -30,7 +31,6 @@ export default function BandejaOrdenes({ archivados = false }) {
 
   const pedidos = archivados ? ordenesArchivadas : pendientes;
   const visibles = pedidos.filter((pedido) => coincideBusqueda(pedido, busqueda));
-  const inputTurno = "h-9 w-16 rounded-lg border border-line bg-cream px-2 text-center text-sm font-bold text-ink placeholder:font-normal placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20";
 
   return (
     <div>
@@ -41,26 +41,11 @@ export default function BandejaOrdenes({ archivados = false }) {
         </div>
         <span className="tag bg-primary text-ink text-sm px-3 py-1">{pedidos.length}</span>
       </header>
-      {!archivados && <div className="card mb-5 flex flex-wrap items-center gap-3 p-3 text-sm">
-        <label className="flex items-center gap-2 font-semibold text-ink-soft">
-          Turno actual
-          <input type="text" inputMode="numeric" value={turnoActual}
-            onChange={(e) => cambiarTurnoActual(e.target.value.trim())}
-            placeholder="#" className={inputTurno} />
-        </label>
-        <button
-          type="button"
-          onClick={() => cambiarTurnoActual(siguienteTurno(turnoActual))}
-          className="btn-primary py-2 text-sm shadow-none"
-          title="Suma 1 al turno actual (después del 99 vuelve a 00)"
-        >
-          Siguiente turno ›
-        </button>
-        <span className="text-ink-muted">
-          Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
-          {" "}Marca varias órdenes para sumarlas en una sola factura.
-        </span>
-      </div>}
+      <Turnero pedidos={[...pendientes, ...ordenesArchivadas]} turnoActual={turnoActual} onCambiar={cambiarTurnoActual} />
+      <p className="mb-3 text-xs text-ink-muted">
+        Escribe el turno de cada orden (pedido grande: 99-00-01) y verás la espera ({MINUTOS_POR_PEDIDO} min por turno).
+        {" "}Marca varias órdenes para sumarlas en una sola factura.
+      </p>
       <div className="mb-5">
         <SearchBar
           value={busqueda}
@@ -82,7 +67,7 @@ export default function BandejaOrdenes({ archivados = false }) {
         <ItemOrden
           key={pedido.id}
           pedido={pedido}
-          turnoActual={archivados ? undefined : turnoActual}
+          turnoActual={turnoActual}
           archivada={archivados}
           onArchivar={() => alternarArchivado(pedido.id)}
           agrupada={agrupadas.includes(pedido.id)}

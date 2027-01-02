@@ -42,17 +42,17 @@ export const filterCategory = (id, productos) => {
 };
 
 // ---- Turnero (sin base de datos: se guarda en memoria del navegador) ----
-const TURNOS_KEY = "MAXPAPAS_TURNOS";
-const leerTurnos = () => {
+export const TURNOS_KEY = "MAXPAPAS_TURNOS";
+export const getTurnos = () => {
   try {
     return JSON.parse(localStorage.getItem(TURNOS_KEY)) || {};
   } catch {
     return {};
   }
 };
-export const getTurno = (pedidoId) => leerTurnos()[pedidoId] ?? "";
+export const getTurno = (pedidoId) => getTurnos()[pedidoId] ?? "";
 export const setTurno = (pedidoId, turno) => {
-  const turnos = leerTurnos();
+  const turnos = getTurnos();
   if (turno === "" || turno == null) delete turnos[pedidoId];
   else turnos[pedidoId] = turno;
   localStorage.setItem(TURNOS_KEY, JSON.stringify(turnos));
@@ -76,7 +76,9 @@ export const getFechaPedido = (pedido) => {
 };
 // Hoy: "7:45 p. m.". Otro día: "30 dic, 7:45 p. m."
 export const formatearHoraPedido = (pedido) => {
-  const fecha = getFechaPedido(pedido);
+  return formatearHora(getFechaPedido(pedido));
+};
+export const formatearHora = (fecha) => {
   if (!fecha) return "";
   const hora = fecha.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true });
   if (fecha.toDateString() === new Date().toDateString()) return hora;
@@ -99,6 +101,23 @@ export const setArchivado = (pedidoId, archivado) => {
   if (archivado) ids.push(pedidoId);
   localStorage.setItem(ARCHIVADOS_KEY, JSON.stringify(ids));
   return ids;
+};
+
+// ---- Órdenes impresas (sin base de datos: se guarda en memoria del navegador) ----
+// Guarda la hora de la última impresión de cada orden: { [id]: fecha ISO }.
+export const IMPRESOS_KEY = "MAXPAPAS_IMPRESOS";
+export const getImpresos = () => {
+  try {
+    return JSON.parse(localStorage.getItem(IMPRESOS_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+export const marcarImpresos = (ids, fecha) => {
+  const impresos = getImpresos();
+  ids.forEach((id) => { impresos[id] = fecha.toISOString(); });
+  localStorage.setItem(IMPRESOS_KEY, JSON.stringify(impresos));
+  return impresos;
 };
 
 // ---- Órdenes ocultas ----
@@ -142,7 +161,29 @@ export const parsearTurnos = (texto) =>
 export const turnosFaltantesPedido = (actual, textoTurnos) => {
   const turnos = parsearTurnos(textoTurnos);
   if (isNaN(actual) || turnos.length === 0) return null;
-  return Math.max(...turnos.map((t) => turnosFaltantes(actual, t)));
+  const faltantes = turnos.map((t) => turnosFaltantes(actual, t));
+  // En "99-00-01" con el actual en 00, el 99 ya salió: solo cuentan los que faltan.
+  const porSalir = faltantes.filter((f) => !yaPaso(f));
+  return Math.max(...(porSalir.length ? porSalir : faltantes));
+};
+
+// El turnero da la vuelta, así que un turno a más de media vuelta se toma como ya llamado.
+export const yaPaso = (faltan) => faltan > TURNOS_EN_TURNERO / 2;
+
+// Turnos en espera, del más próximo al último. Deja fuera los que ya pasaron y las
+// órdenes de hace más de 12 horas (p. ej. archivadas de otro día), cuyo turno ya no vale.
+const HORAS_TURNO_VIGENTE = 12;
+export const colaDeTurnos = (pedidos, turnos, turnoActual) => {
+  const desde = Date.now() - HORAS_TURNO_VIGENTE * 60 * 60 * 1000;
+  return pedidos
+    .filter((pedido) => (getFechaPedido(pedido)?.getTime() ?? Date.now()) >= desde)
+    .map(({ id }) => ({
+      id,
+      turno: parsearTurnos(turnos[id]).map((t) => String(t).padStart(2, "0")).join("-"),
+      faltan: turnosFaltantesPedido(parseInt(turnoActual, 10), turnos[id]),
+    }))
+    .filter(({ faltan }) => faltan != null && !yaPaso(faltan))
+    .sort((a, b) => a.faltan - b.faltan);
 };
 
 export const siguienteTurno = (actual) => {

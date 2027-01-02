@@ -1,9 +1,11 @@
 
-import { formatearDinero, getFechaPedido, getTurno } from "../helpers";
+import { mutate } from "swr";
+import { IMPRESOS_KEY, formatearDinero, getTurno, marcarImpresos } from "../helpers";
 import CreatePdf from "./CreatePdf";
 import formatProductos from "./formatProductos";
 
 const Ticket = async (pedido, output = "print") => {
+  const fechaImpresion = new Date();
   let productos = formatProductos(pedido.productos);
   const productoColum = productos.map((producto) => {
     const elements = [
@@ -74,7 +76,7 @@ const Ticket = async (pedido, output = "print") => {
           [
             { text: "Fecha:", style: "tHeaderLabel", alignment: "left", colSpan: 1 },
             {
-              text: (getFechaPedido(pedido) ?? new Date()).toLocaleString(),
+              text: fechaImpresion.toLocaleString(),
               style: "tHeaderValue",
               colSpan: 1,
               alignment: "left",
@@ -111,6 +113,8 @@ const Ticket = async (pedido, output = "print") => {
   ];
 
   const response = await CreatePdf({ content }, output);
+  // Una factura agrupada marca como impresas todas sus órdenes.
+  mutate(IMPRESOS_KEY, marcarImpresos(pedido.ids ?? [pedido.id], fechaImpresion), { revalidate: false });
   return response;
 };
 
