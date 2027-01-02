@@ -4,6 +4,7 @@ import { FaDumpsterFire } from "react-icons/fa";
 import { FaBoxArchive } from "react-icons/fa6";
 import { MdStickyNote2 } from "react-icons/md";
 import { AiFillDashboard } from "react-icons/ai";
+import ContadorArchivados from "../ContadorArchivados";
 
 const SideItem = [
   {
@@ -12,7 +13,12 @@ const SideItem = [
     enlace: "/admin",
   },
   {
-    icon: <FaBoxArchive size={20} />,
+    icon: (
+      <span className="relative">
+        <FaBoxArchive size={20} />
+        <ContadorArchivados />
+      </span>
+    ),
     text: "Archivados",
     enlace: "/admin/archivados",
   },

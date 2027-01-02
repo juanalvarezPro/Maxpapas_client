@@ -101,6 +101,11 @@ export const setArchivado = (pedidoId, archivado) => {
   return ids;
 };
 
+// ---- Órdenes ocultas ----
+// Órdenes con errores (26553: quedó con precio 0) que no se muestran en Recibidos ni en Archivados.
+const ORDENES_OCULTAS = [26553];
+export const estaOculta = (pedidoId) => ORDENES_OCULTAS.includes(Number(pedidoId));
+
 // ---- Agrupar órdenes en una sola factura ----
 // Las órdenes no se modifican: solo se suman para cobrarlas e imprimirlas juntas.
 export const agruparPedidos = (pedidos) => {
