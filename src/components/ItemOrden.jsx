@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import useSWR, { mutate } from "swr";
 import { FaBoxArchive, FaBoxOpen } from "react-icons/fa6";
-import { IMPRESOS_KEY, TURNOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTurno, setTurno, MINUTOS_POR_PEDIDO, turnosFaltantesPedido, yaPaso } from "../helpers";
+import { IMPRESOS_KEY, TICKET_KEY, TURNOS_KEY, formatearDinero, formatearHora, formatearHoraPedido, formatearMinutos, getImpresos, getTicket, getTurno, setTicket, setTurno, ticketTrasEntregar, MINUTOS_POR_PEDIDO, turnosFaltantesPedido, yaPaso } from "../helpers";
 import { ButtonPrinter } from "./UI";
 import Ticket from "../Printer/Ticket";
 import { v4 as uuidv4 } from "uuid";
@@ -16,6 +16,13 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
     setTurnoState(valor);
     setTurno(pedido.id, valor);
     mutate(TURNOS_KEY);
+  };
+  // Al terminar de escribir (no en cada tecla) avanza el ticket del dispensador.
+  const turnoConfirmado = useRef(turno);
+  const confirmarTurno = () => {
+    if (turno === turnoConfirmado.current) return;
+    turnoConfirmado.current = turno;
+    mutate(TICKET_KEY, setTicket(ticketTrasEntregar(getTicket(), turno)), { revalidate: false });
   };
   const faltan = turnosFaltantesPedido(parseInt(turnoActual, 10), turno);
   const minutosEspera = faltan == null ? null : faltan * MINUTOS_POR_PEDIDO;
@@ -47,8 +54,11 @@ const ItemOrden = ({ pedido, turnoActual, agrupada, onAgrupar, archivada, onArch
               type="text"
               value={turno}
               onChange={(e) => cambiarTurno(e.target.value.trim())}
+              onBlur={confirmarTurno}
               onKeyDown={(e) => {
-                if (e.key === "Enter") Ticket({ ...pedido, turno });
+                if (e.key !== "Enter") return;
+                confirmarTurno();
+                Ticket({ ...pedido, turno });
               }}
               placeholder="Turno"
               title="Número de turno para imprimir en el ticket"

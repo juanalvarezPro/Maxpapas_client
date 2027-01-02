@@ -1,15 +1,37 @@
 import useSWR from "swr";
 import NumeroLed from "./NumeroLed";
-import { MINUTOS_POR_PEDIDO, TURNOS_KEY, colaDeTurnos, formatearMinutos, getTurnos, siguienteTurno } from "../helpers";
+import { MINUTOS_POR_PEDIDO, TICKET_KEY, TURNOS_KEY, colaDeTurnos, formatearMinutos, getTicket, getTurnos, setTicket, siguienteTurno, turnosFaltantes } from "../helpers";
 
 const MAX_EN_COLA = 12;
 
-// Simula el turnero del local: turno actual, ticket siguiente y espera de los demás.
+const CasillaNumero = ({ etiqueta, titulo, valor, onCambiar }) => (
+  <label className="flex items-center gap-2 font-semibold text-white/80" title={titulo}>
+    {etiqueta}
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={2}
+      value={valor}
+      onChange={(e) => onCambiar(e.target.value.replace(/\D/g, ""))}
+      placeholder="#"
+      aria-label={titulo}
+      className="h-9 w-14 rounded-lg border border-white/20 bg-white/10 px-2 text-center font-bold text-white placeholder:font-normal placeholder:text-white/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+    />
+  </label>
+);
+
+// Simula el turnero del local: turno actual, ticket que asoma en el dispensador y cuánto
+// esperaría quien lo saque; debajo, la espera de los turnos ya entregados.
 // No muestra nombres para que también lo puedan ver los clientes.
 export default function Turnero({ pedidos, turnoActual, onCambiar }) {
   const { data: turnos = getTurnos() } = useSWR(TURNOS_KEY, getTurnos);
   const hayTurno = !isNaN(parseInt(turnoActual, 10));
   const cola = colaDeTurnos(pedidos, turnos, turnoActual);
+  const { data: ticket = getTicket(), mutate } = useSWR(TICKET_KEY, getTicket);
+  const cambiarTicket = (valor) => mutate(setTicket(valor), { revalidate: false });
+  const hayTicket = !isNaN(parseInt(ticket, 10));
+  const faltanTicket = hayTurno && hayTicket ? turnosFaltantes(parseInt(turnoActual, 10), parseInt(ticket, 10)) : null;
+  const espera = faltanTicket ? formatearMinutos(faltanTicket * MINUTOS_POR_PEDIDO) : "";
   const etiqueta = "text-[11px] font-bold uppercase leading-tight tracking-wide text-white/60";
 
   return (
@@ -21,28 +43,27 @@ export default function Turnero({ pedidos, turnoActual, onCambiar }) {
         </div>
         <div className="flex items-center gap-2">
           <p className={etiqueta}>Ticket<br />siguiente</p>
-          <NumeroLed valor={hayTurno ? siguienteTurno(turnoActual) : "--"} className="h-8 text-white" />
+          <NumeroLed valor={hayTicket ? String(ticket).padStart(2, "0") : "--"} className="h-8 text-white" />
         </div>
-        <div className="flex items-center gap-2 text-sm sm:ml-auto">
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={2}
-            value={turnoActual}
-            onChange={(e) => onCambiar(e.target.value.replace(/\D/g, ""))}
-            placeholder="#"
-            aria-label="Cambiar turno actual"
-            title="Cambiar turno actual"
-            className="h-9 w-14 rounded-lg border border-white/20 bg-white/10 px-2 text-center font-bold text-white placeholder:font-normal placeholder:text-white/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
-          />
-          <button
-            type="button"
-            onClick={() => onCambiar(siguienteTurno(turnoActual))}
-            className="btn-primary px-3 py-2 text-sm shadow-none"
-            title="Suma 1 al turno actual (después del 99 vuelve a 00)"
-          >
-            Siguiente turno ›
-          </button>
+        {espera && (
+          <div className="flex items-center gap-2 rounded-xl bg-primary px-3 py-1.5 text-ink" title="Lo que espera quien saque el ticket siguiente">
+            <p className="text-[11px] font-bold uppercase leading-tight tracking-wide">Espera<br />aprox.</p>
+            <p className="whitespace-nowrap font-display text-2xl font-semibold leading-none">{espera}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm lg:ml-auto">
+          <div className="flex items-center gap-2">
+            <CasillaNumero etiqueta="Turno" titulo="Cambiar turno actual" valor={turnoActual} onCambiar={onCambiar} />
+            <button
+              type="button"
+              onClick={() => onCambiar(siguienteTurno(turnoActual))}
+              className="btn-primary px-3 py-2 text-sm shadow-none"
+              title="Suma 1 al turno actual (después del 99 vuelve a 00)"
+            >
+              Siguiente turno ›
+            </button>
+          </div>
+          <CasillaNumero etiqueta="Ticket" titulo="Cambiar ticket siguiente (el que asoma en el dispensador)" valor={ticket} onCambiar={cambiarTicket} />
         </div>
       </div>
 
